@@ -97,6 +97,45 @@
     .es-ativ b { font-size: 14px; color: #0f172a; }
     .es-ativ.feita b { text-decoration: line-through; color: #94a3b8; }
     .es-late { color: #be123c; font-weight: 700; }
+    .es-back, .es-mine { display: flex; flex-direction: column; gap: 4px; }
+    .es-back b, .es-mine b { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #047857; }
+    .es-mine { font-size: 15px; color: #1e293b; line-height: 1.5; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 12px; }
+    .es-mine b { color: #4338ca; }
+    .es-mine.es-wrong { background: #fff1f2; border-color: #fecdd3; }
+    .es-mine.es-wrong b { color: #be123c; }
+    .es-opts { display: flex; flex-direction: column; gap: 8px; }
+    .es-opt { text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; font-size: 15px; color: #0f172a; line-height: 1.4; min-height: 48px; }
+    .es-opt.certa { border: 2px solid #059669; background: #ecfdf5; font-weight: 600; }
+    .es-opt.errada { border: 2px solid #e11d48; background: #fff1f2; }
+    .es-opt.apagada { opacity: .55; }
+    .es-prog { height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .es-prog i { display: block; height: 100%; background: #6366f1; border-radius: 999px; }
+    .es-score { font-size: 44px; font-weight: 800; color: #0f172a; line-height: 1; }
+    .es-badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; color: #475569; }
+    .es-b1 { background: #fff1f2; color: #be123c; } .es-b2 { background: #fffbeb; color: #b45309; } .es-b3 { background: #f0f9ff; color: #0369a1; }
+    .es-b4 { background: #ecfdf5; color: #047857; } .es-b5 { background: #4f46e5; color: #fff; }
+    .es-mini { display: flex; flex-direction: column; }
+    .es-mrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #f1f5f9; }
+    .es-mrow > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .es-mrow b { font-size: 14px; color: #0f172a; line-height: 1.35; }
+    .es-mrow small { font-size: 12px; color: #64748b; }
+    .es-links { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+    .es-links li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; color: #334155; background: #f8fafc; border-radius: 10px; padding: 8px 10px; }
+    .es-links i { color: #4338ca; }
+    .es-x { min-width: 36px; min-height: 36px; border-radius: 8px; color: #be123c; }
+    .es-mapform { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .es-vt { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid #f1f5f9; }
+    .es-vt b { font-size: 14px; color: #0f172a; } .es-vt small { font-size: 12px; color: #64748b; }
+    .es-rad { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #f1f5f9; }
+    .es-radh { display: flex; flex-direction: column; align-items: center; width: 84px; flex-shrink: 0; }
+    .es-radh span { font-size: 34px; color: #be123c; line-height: 1.1; } .es-radh small { font-size: 11px; color: #64748b; text-align: center; }
+    .es-radc { display: flex; flex-wrap: wrap; gap: 8px; }
+    .es-radc div { display: flex; flex-direction: column; align-items: center; background: #fff1f2; border-radius: 10px; padding: 6px 10px; min-width: 64px; }
+    .es-radc span { font-size: 26px; color: #0f172a; line-height: 1.2; } .es-radc small { font-size: 11px; color: #64748b; text-align: center; }
+    .es-check { display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 600; color: #334155; min-height: 44px; }
+    .es-check input { width: 20px; height: 20px; accent-color: #4f46e5; }
+    .es-details .es-links li { padding-left: 10px; }
+    .es-details .es-links li::before { content: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center bg-slate-100">
@@ -148,9 +187,9 @@
     <nav id="es-nav" style="display:none" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       <div class="grid grid-cols-4 gap-1">
         <button type="button" data-es-tab="revisar" class="es-nav-btn"><i data-lucide="layers" class="w-5 h-5 mb-0.5"></i><span>Revisar</span></button>
+        <button type="button" data-es-tab="praticar" class="es-nav-btn"><i data-lucide="pen-tool" class="w-5 h-5 mb-0.5"></i><span>Praticar</span></button>
         <button type="button" data-es-tab="aulas" class="es-nav-btn"><i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i><span>Aulas</span></button>
-        <button type="button" data-es-tab="biblioteca" class="es-nav-btn"><i data-lucide="list" class="w-5 h-5 mb-0.5"></i><span>Biblioteca</span></button>
-        <button type="button" data-es-tab="atividades" class="es-nav-btn"><i data-lucide="calendar-check" class="w-5 h-5 mb-0.5"></i><span>Atividades</span></button>
+        <button type="button" data-es-tab="materiais" class="es-nav-btn"><i data-lucide="list" class="w-5 h-5 mb-0.5"></i><span>Materiais</span></button>
       </div>
     </nav>
 
@@ -590,8 +629,11 @@
         if (window.speechSynthesis.paused) window.speechSynthesis.resume();
         const utter = new SpeechSynthesisUtterance(text);
         currentUtterance = utter;
-        const v = pickVoice(lang);
+        const varied = lang === 'zh' && window.__esVozVariada;
+        const zhVoices = varied ? (speechVoices.length ? speechVoices : (window.speechSynthesis.getVoices() || [])).filter(x => /^(zh|cmn)/i.test(x.lang || '')) : [];
+        const v = varied && zhVoices.length ? zhVoices[Math.floor(Math.random() * zhVoices.length)] : pickVoice(lang);
         if (v) { utter.voice = v; utter.lang = v.lang; } else utter.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+        if (varied) utter.pitch = 0.85 + Math.random() * 0.3;
         utter.rate = rate * (lang === 'zh' ? 0.9 : 1);
         let started = false;
         utter.onstart = () => { started = true; if (ttsWatchdog) { clearTimeout(ttsWatchdog); ttsWatchdog = null; } };
@@ -606,6 +648,7 @@
       if (!text) return;
       stopAllAudio();
       const r = (rate || 1) * (state.voiceRate || 1);
+      if (lang === 'zh' && window.__esVozVariada && state.audioEngine !== 'native' && navigator.onLine && Math.random() < 0.4) return playOnlineTTS(text, lang, r, () => playNativeTTS(text, lang, r, null));
       if (state.audioEngine === 'online') return playOnlineTTS(text, lang, r, () => playNativeTTS(text, lang, r, null));
       if (state.audioEngine === 'native') return playNativeTTS(text, lang, r, null);
       // Automático: voz do aparelho se houver voz desse idioma (funciona sem internet); senão, voz online.
