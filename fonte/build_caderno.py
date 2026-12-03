@@ -88,7 +88,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow
 th,td{{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}} th{{background:var(--soft);color:var(--ink)}}
 li{{margin:4px 0}}
 .formula{{text-align:center;font-size:20px;font-weight:700;color:var(--ink);background:var(--accs);border-radius:12px;padding:12px}}
-figure.mapa{{margin:12px 0}} figure.mapa figcaption{{font-size:12px;color:var(--muted);text-align:center}} figure.mapa img{{width:100%;height:auto;background:#fff;border-radius:12px;border:1px solid var(--line)}}
+figure.mapa{{margin:12px 0}} figure.mapa figcaption{{font-size:12px;color:var(--muted);text-align:center}} figure.mapa img{{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;border-radius:14px;border:1px solid var(--line)}}
 .rev details{{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:var(--soft)}}
 .rev summary{{cursor:pointer;font-weight:600;color:var(--ink)}} .rev details[open] summary{{margin-bottom:6px}}
 #busca{{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:var(--soft);color:var(--ink)}}
@@ -130,5 +130,6 @@ footer{{max-width:820px;margin:0 auto;padding:0 16px 32px;color:var(--muted);fon
 </html>
 '''
 (out / 'index.html').write_text(pagina, encoding='utf-8')
-shutil.copy(src / 'mapa-aula-001.svg', out / 'mapa-aula-001.svg')
+for f in out.glob('*.svg'): f.unlink()
+for f in src.glob('*.svg'): shutil.copy(f, out / f.name)
 print('ok caderno/index.html', len(pagina), 'bytes; atualizado em', agora)

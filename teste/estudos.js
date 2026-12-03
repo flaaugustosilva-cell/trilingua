@@ -188,6 +188,7 @@
       <div class="es-row es-between"><span class="es-tag">${esc(a.aula)} · ${esc(a.etapa)}</span><span class="es-muted">${esc(a.area)}</span></div>
       <h3 class="es-h3">${esc(a.titulo)}</h3>
       <p class="es-text">${esc(a.ideia)}</p>
+      ${a.mapa ? `<details class="es-details"><summary>Mapa conceitual da etapa</summary><a href="${esc(a.mapa)}" target="_blank" rel="noopener"><img class="es-mapa" src="${esc(a.mapa)}" alt="Mapa conceitual: ${esc(a.titulo)}" loading="lazy"></a><p class="es-muted es-center">Toque para ver em tamanho cheio.</p></details>` : ''}
       <details class="es-details"><summary>Pontos principais (${a.pontos.length})</summary><ul>${a.pontos.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>
       <details class="es-details"><summary>Materiais desta etapa (${mats.length})</summary>
         <div class="es-mini">${mats.map(m => `<div class="es-mrow"><div><b>${esc(m.titulo)}</b><small>${esc(m.tipo)} · ${esc(m.idioma)}${m.gratis ? ' · grátis' : ' · pago'}</small></div>${matLink(m)}</div>`).join('')}</div></details>

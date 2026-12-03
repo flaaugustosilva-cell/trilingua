@@ -9,6 +9,7 @@ window.ESTUDOS = {
   aulas: [
     {
       id: 'u001-e1',
+      mapa: '../caderno/mapa-u001-e1.svg',
       aula: 'Aula 001', etapa: 'Etapa 1',
       titulo: 'Como compreendemos a realidade?',
       area: 'Filosofia — Epistemologia',
@@ -31,6 +32,7 @@ window.ESTUDOS = {
     },
     {
       id: 'u001-e2',
+      mapa: '../caderno/mapa-u001-e2.svg',
       aula: 'Aula 001', etapa: 'Etapa 2',
       titulo: 'Verdade, crença, justificação e evidência',
       area: 'Filosofia — Epistemologia',
@@ -54,6 +56,7 @@ window.ESTUDOS = {
     },
     {
       id: 'u001-e3',
+      mapa: '../caderno/mapa-u001-e3.svg',
       aula: 'Aula 001', etapa: 'Etapa 3',
       titulo: 'Como distinguir conhecimento confiável de opinião?',
       area: 'Filosofia — Epistemologia e Filosofia da Ciência',

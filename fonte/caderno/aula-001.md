@@ -1,10 +1,4 @@
-Curso Universidade Pessoal. A Etapa 1 trata de como conhecemos a realidade; a Etapa 2, de verdade, crença, justificação e evidência; a Etapa 3, de como distinguir conhecimento confiável de opinião. Progresso: 3 de 5 etapas. Trechos marcados *(sugestão do Claude)* não vêm da aula.
-
-## Mapa da aula *(sugestão do Claude)*
-
-<figure class="mapa"><a href="mapa-aula-001.svg" target="_blank" rel="noopener"><img src="mapa-aula-001.svg" alt="Mapa de conceitos: realidade, percepção, interpretação e crença; evidência e justificação levam ao conhecimento (C ∧ V ∧ J); nova evidência corrige a interpretação; Gettier mostra que às vezes C ∧ V ∧ J não basta."></a><figcaption>Toque no mapa para ver em tamanho cheio.</figcaption></figure>
-
-A percepção vem da realidade e a interpretação gera crenças; só a crença verdadeira e sustentada por evidências e justificação conta como conhecimento. Nova evidência pode corrigir a interpretação, como no casaco no escuro.
+Curso Universidade Pessoal. A Etapa 1 trata de como conhecemos a realidade; a Etapa 2, de verdade, crença, justificação e evidência; a Etapa 3, de como distinguir conhecimento confiável de opinião. Progresso: 3 de 5 etapas. Trechos marcados *(sugestão do Claude)* não vêm da aula. Cada etapa tem um mapa conceitual; o mapa integrado da aula inteira entra na Etapa 5 (síntese).
 
 <h2 id="aula-001-e1">Etapa 1 — Como compreendemos a realidade?</h2>
 
@@ -12,6 +6,10 @@ A percepção vem da realidade e a interpretação gera crenças; só a crença 
 - **Área:** Filosofia — Epistemologia (estudo do conhecimento)
 - **Fonte:** Universidade Pessoal, Aula 001, Etapa 1 — Introdução
 - **Ideia central:** o que percebemos não é necessariamente o que existe; conhecimento confiável vem de separar realidade, percepção e interpretação e de corrigir interpretações com evidências.
+
+### Mapa da etapa *(sugestão do Claude)*
+
+<figure class="mapa"><a href="mapa-u001-e1.svg" target="_blank" rel="noopener"><img src="mapa-u001-e1.svg" alt="Mapa da Etapa 1: realidade, percepção, interpretação, nova evidência que corrige, conhecimento confiável e ciência."></a><figcaption>Toque no mapa para ver em tamanho cheio.</figcaption></figure>
 
 ### Os três conceitos-base (usados no curso inteiro)
 
@@ -109,6 +107,10 @@ Tente responder de cabeça antes de abrir a resposta.
 - **Fonte:** Universidade Pessoal, Aula 001, Etapa 2
 - **Ideia central:** acreditar não basta para conhecer; conhecimento exige que a afirmação seja verdadeira e que existam boas razões (justificação) apoiadas em evidências.
 
+### Mapa da etapa *(sugestão do Claude)*
+
+<figure class="mapa"><a href="mapa-u001-e2.svg" target="_blank" rel="noopener"><img src="mapa-u001-e2.svg" alt="Mapa da Etapa 2: evidência sustenta a justificação; crença, verdade e justificação juntas formam o conhecimento; sem justificação é opinião; casos de Gettier."></a><figcaption>Toque no mapa para ver em tamanho cheio.</figcaption></figure>
+
 ### Os quatro conceitos
 
 | Conceito | O que é | Exemplo |
@@ -190,6 +192,10 @@ O que a correção acrescentou:
 - **Área:** Filosofia — Epistemologia e Filosofia da Ciência
 - **Fonte:** Universidade Pessoal, Aula 001, Etapa 3
 - **Ideia central:** antes de avaliar uma afirmação, descubra que tipo de pergunta ela responde. Na ciência, hipóteses precisam poder falhar diante dos fatos (Popper), as conclusões têm graus de confiança, e às vezes a ciência muda de paradigma inteiro (Kuhn).
+
+### Mapa da etapa *(sugestão do Claude)*
+
+<figure class="mapa"><a href="mapa-u001-e3.svg" target="_blank" rel="noopener"><img src="mapa-u001-e3.svg" alt="Mapa da Etapa 3: tipo de pergunta, hipótese falseável, teste, confirmação ou refutação, conclusão proporcional e Kuhn."></a><figcaption>Toque no mapa para ver em tamanho cheio.</figcaption></figure>
 
 ### Tipos de afirmação
 
