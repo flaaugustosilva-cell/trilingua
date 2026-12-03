@@ -3,7 +3,7 @@
 // Dados pessoais (notas, prazos, anotações) NÃO ficam aqui: ficam só no aparelho.
 window.ESTUDOS = {
   curso: 'Universidade Pessoal',
-  cadernoUrl: 'https://claude.ai/artifact/Q3ykP44DVsLHN55kYHu5nc',
+  cadernoUrl: '../caderno/',
   atualizado: '2026-12-03',
 
   aulas: [

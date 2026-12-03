@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="-apple-system, Segoe UI, Roboto, sans-serif" font-size="13" role="img" aria-label="Conhecer exige mais do que perceber e acreditar">
+  <style>
+    .box{fill:none;stroke:#94a3b8;stroke-width:1.25}
+    .main{fill:#eef2ff;stroke:#4f46e5;stroke-width:2}
+    .ink{fill:#0f172a}.q{fill:#64748b;font-size:11.5px}.n{font-weight:600}
+    .ln{fill:none;stroke:#94a3b8;stroke-width:1.25}
+    @media (prefers-color-scheme: dark){.ink{fill:#e2e8f0}.q{fill:#94a3b8}.main{fill:#1e1b4b}}
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker></defs>
+  <text x="24" y="34" font-size="15" class="ink n">Conhecer exige mais do que perceber e acreditar</text>
+  <g class="ln">
+    <path d="M180 110H204" marker-end="url(#a)"/><path d="M360 110H384" marker-end="url(#a)"/><path d="M540 110H564" marker-end="url(#a)"/>
+    <path d="M642 142V218" marker-end="url(#a)"/><path d="M360 250H384" marker-end="url(#a)"/><path d="M540 250H564" marker-end="url(#a)"/>
+    <path d="M282 218V180H462V142" marker-end="url(#a)"/>
+  </g>
+  <rect class="box" x="24" y="78" width="156" height="64" rx="8"/><text x="102" y="106" text-anchor="middle" class="ink n">Realidade</text><text x="102" y="126" text-anchor="middle" class="q">o que existe</text>
+  <rect class="box" x="204" y="78" width="156" height="64" rx="8"/><text x="282" y="106" text-anchor="middle" class="ink n">Percepção</text><text x="282" y="126" text-anchor="middle" class="q">o que os sentidos captam</text>
+  <rect class="box" x="384" y="78" width="156" height="64" rx="8"/><text x="462" y="106" text-anchor="middle" class="ink n">Interpretação</text><text x="462" y="126" text-anchor="middle" class="q">o sentido que damos</text>
+  <rect class="box" x="564" y="78" width="156" height="64" rx="8"/><text x="642" y="106" text-anchor="middle" class="ink n">Crença</text><text x="642" y="126" text-anchor="middle" class="q">o que aceitamos</text>
+  <rect class="box" x="204" y="218" width="156" height="64" rx="8"/><text x="282" y="246" text-anchor="middle" class="ink n">Evidência</text><text x="282" y="266" text-anchor="middle" class="q">dados e observações</text>
+  <rect class="box" x="384" y="218" width="156" height="64" rx="8"/><text x="462" y="246" text-anchor="middle" class="ink n">Justificação</text><text x="462" y="266" text-anchor="middle" class="q">as razões da crença</text>
+  <rect class="main" x="564" y="218" width="156" height="64" rx="8"/><text x="642" y="246" text-anchor="middle" class="ink n">Conhecimento</text><text x="642" y="266" text-anchor="middle" class="ink" font-size="11.5">C ∧ V ∧ J</text>
+  <text x="372" y="172" text-anchor="middle" class="q">nova evidência corrige</text>
+  <text x="634" y="184" text-anchor="end" class="q">se for verdadeira</text>
+  <text x="372" y="208" text-anchor="middle" class="q">sustenta</text>
+  <text x="720" y="306" text-anchor="end" class="q">Gettier (1963): às vezes C ∧ V ∧ J ainda não basta</text>
+</svg>
