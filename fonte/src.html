@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="TriLingua" />
+  <title>TriLingua — Português → Inglês → Mandarim</title>
+  <style>
+/*__TAILWIND__*/
+    :root {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .hanzi-font { font-family: 'Noto Sans SC', 'Noto Sans CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+    .perspective-1000 { perspective: 1000px; }
+    .preserve-3d { transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    .tianzige-bg {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, transparent calc(50% - 0.5px), #fca5a5 calc(50% - 0.5px), #fca5a5 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), #fca5a5 calc(50% - 0.5px), #fca5a5 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(45deg, transparent calc(50% - 0.5px), #fee2e2 calc(50% - 0.5px), #fee2e2 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(-45deg, transparent calc(50% - 0.5px), #fee2e2 calc(50% - 0.5px), #fee2e2 calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .recording-pulse { animation: pulse-ring 1.5s infinite; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #6366f1; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .preserve-3d { transition: none; } .recording-pulse { animation: none; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-slate-100">
+
+  <div id="app-shell" class="w-full max-w-md min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-28">
+
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">TL</div>
+          <div>
+            <h1 class="text-base font-bold text-slate-900 leading-tight">TriLingua</h1>
+            <p class="text-xs font-medium text-slate-500 whitespace-nowrap">PT → EN → 中文</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap" title="Dias seguidos e pontos">
+            <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span id="xp-counter">0 · 0 XP</span>
+          </div>
+          <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-sm font-semibold" role="group" aria-label="Idioma de prática">
+            <button id="lang-en-btn" type="button" class="px-3 py-1.5 rounded-md">EN</button>
+            <button id="lang-zh-btn" type="button" class="px-3 py-1.5 rounded-md">中文</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-2.5 flex items-center justify-between gap-2">
+        <select id="lesson-select" aria-label="Selecionar aula" class="flex-1 min-w-0 text-sm font-semibold text-slate-700 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-2"></select>
+        <div class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-2 rounded-lg whitespace-nowrap" id="mastery-pill">0% firme</div>
+      </div>
+    </header>
+
+    <main id="main-content" class="flex-1 px-4 py-4 space-y-4 overflow-x-hidden"></main>
+
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.05)]" aria-label="Navegação principal">
+      <div class="grid grid-cols-5 gap-1">
+        <button type="button" data-tab="vocab" class="nav-btn"><i data-lucide="layers" class="w-5 h-5 mb-0.5"></i><span>Revisar</span></button>
+        <button type="button" data-tab="listen" class="nav-btn"><i data-lucide="headphones" class="w-5 h-5 mb-0.5"></i><span>Ouvir</span></button>
+        <button type="button" data-tab="speak" class="nav-btn"><i data-lucide="mic" class="w-5 h-5 mb-0.5"></i><span>Falar</span></button>
+        <button type="button" data-tab="write" class="nav-btn"><i data-lucide="pen-tool" class="w-5 h-5 mb-0.5"></i><span>Escrever</span></button>
+        <button type="button" data-tab="lessons" class="nav-btn"><i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i><span>Aulas</span></button>
+      </div>
+    </nav>
+
+    <div id="toast" role="status" aria-live="polite" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg max-w-[90%] text-center">
+      <span id="toast-msg"></span>
+    </div>
+
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="flex items-center justify-between">
+          <h3 id="modal-title" class="text-base font-bold text-slate-900"></h3>
+          <button id="modal-close" type="button" class="w-10 h-10 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="modal-body" class="text-sm text-slate-600"></div>
+        <div id="modal-actions" class="flex justify-end gap-2 pt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 0. UTILITÁRIOS
+    // =========================================================================
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    const DAY = 864e5;
+    const APP_VERSION = '2026-12-02 · Aulas 001–002';
+    const dstr = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const today = () => dstr(Date.now());
+    const yesterday = () => dstr(Date.now() - DAY);
+    const joinPy = p => String(p || '').replace(/\s+/g, '');
+    const CJK = /[㐀-鿿]/;
+
+    // Ícones embutidos (funcionam sem internet)
+    const ICONS = /*__ICONS__*/{};
+    function hydrateIcons(root) {
+      (root || document).querySelectorAll('i[data-lucide]').forEach(el => {
+        const body = ICONS[el.dataset.lucide];
+        if (!body) { el.remove(); return; }
+        el.outerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${esc(el.getAttribute('class') || '')}">${body}</svg>`;
+      });
+    }
+
+    // =========================================================================
+    // 1. CONTEÚDO (vocabulário compartilhado + aulas)
+    //    Pinyin do vocabulário com sílabas separadas por espaço (usado no treino de tons).
+    // =========================================================================
+    const VOCAB = {
+      'v001-1':  { pt: 'Conhecimento', en: 'Knowledge',     zh: '知识', pinyin: 'zhī shi' },
+      'v001-2':  { pt: 'Realidade',    en: 'Reality',       zh: '现实', pinyin: 'xiàn shí' },
+      'v001-3':  { pt: 'Verdade',      en: 'Truth',         zh: '真理', pinyin: 'zhēn lǐ' },
+      'v001-4':  { pt: 'Ciência',      en: 'Science',       zh: '科学', pinyin: 'kē xué' },
+      'v001-5':  { pt: 'Filosofia',    en: 'Philosophy',    zh: '哲学', pinyin: 'zhé xué' },
+      'v001-6':  { pt: 'Natureza',     en: 'Nature',        zh: '自然', pinyin: 'zì rán' },
+      'v001-7':  { pt: 'Experiência',  en: 'Experience',    zh: '经验', pinyin: 'jīng yàn' },
+      'v001-8':  { pt: 'Evidência',    en: 'Evidence',      zh: '证据', pinyin: 'zhèng jù' },
+      'v001-9':  { pt: 'Pergunta',     en: 'Question',      zh: '问题', pinyin: 'wèn tí' },
+      'v001-10': { pt: 'Aprender',     en: 'To learn',      zh: '学习', pinyin: 'xué xí' },
+      'v001-11': { pt: 'Crença',       en: 'Belief',        zh: '信念', pinyin: 'xìn niàn' },
+      'v001-12': { pt: 'Justificação', en: 'Justification', zh: '辩护', pinyin: 'biàn hù' },
+      'v002-1':  { pt: 'Razão, motivo', en: 'Reason',       zh: '理由', pinyin: 'lǐ yóu' }
+    };
+
+    const LESSONS = [
+      {
+        id: 'aula-001',
+        title: 'Aula 001 — Conhecimento e realidade',
+        shortTitle: 'Aula 001: Conhecimento e realidade',
+        description: 'Vocabulário básico de filosofia e ciência e as primeiras estruturas de pergunta em inglês e mandarim.',
+        vocab: ['v001-1', 'v001-2', 'v001-3', 'v001-4', 'v001-5', 'v001-6', 'v001-7', 'v001-8', 'v001-9', 'v001-10'],
+        grammarNotes: [
+          { term: 'What', meaning: 'o que', lang: 'en', note: 'Pronome interrogativo (ex.: What is knowledge?)' },
+          { term: 'How', meaning: 'como', lang: 'en', note: 'Pergunta sobre modo ou processo (ex.: How do we know?)' },
+          { term: 'We', meaning: 'nós', lang: 'en', note: 'Pronome sujeito plural' },
+          { term: 'Know', meaning: 'saber', lang: 'en', note: 'Saber um fato; também “conhecer” pessoas e lugares' },
+          { term: 'I', meaning: 'eu', lang: 'en', note: 'Sempre com letra maiúscula em inglês' },
+          { term: 'Want', meaning: 'querer', lang: 'en', note: 'Seguido de “to + verbo” (ex.: I want to understand)' },
+          { term: 'To understand', meaning: 'compreender', lang: 'en', note: 'Verbo no infinitivo com “to”' },
+          { term: '什么', py: 'shénme', meaning: 'o quê', lang: 'zh', note: 'Fica no lugar onde estaria a resposta: 知识是什么？(Zhīshi shì shénme?) = “Conhecimento é o quê?”' },
+          { term: '是', py: 'shì', meaning: 'ser (é)', lang: 'zh', note: 'Liga dois substantivos: A 是 B = A é B' },
+          { term: '想', py: 'xiǎng', meaning: 'querer / pensar', lang: 'zh', note: 'Antes de verbo = querer: 我想学习 (Eu quero aprender)' }
+        ],
+        tips: [
+          'Inglês: em “How do we know?”, o do não se traduz. Ele só marca que a frase é uma pergunta.',
+          'Mandarim: em 我想 (wǒ xiǎng) há dois 3º tons seguidos. Na fala, o primeiro vira 2º tom: soa “wó xiǎng”.',
+          'Mandarim: 知识 aparece como zhīshi (2ª sílaba neutra) ou zhīshí. As duas são aceitas.'
+        ],
+        phrases: {
+          en: [
+            { id: 'p001-en-1', text: 'What is knowledge?', pt: 'O que é conhecimento?', tokens: ['What', 'is', 'knowledge', '?'] },
+            { id: 'p001-en-2', text: 'How do we know?', pt: 'Como sabemos?', tokens: ['How', 'do', 'we', 'know', '?'] },
+            { id: 'p001-en-3', text: 'I want to understand reality.', pt: 'Quero compreender a realidade.', tokens: ['I', 'want', 'to', 'understand', 'reality', '.'] }
+          ],
+          zh: [
+            { id: 'p001-zh-1', text: '什么？', pinyin: 'Shénme?', pt: 'O quê?', tokens: ['什么', '？'], tokenPinyin: ['shénme', ''] },
+            { id: 'p001-zh-2', text: '什么是知识？', pinyin: 'Shénme shì zhīshi?', pt: 'O que é conhecimento?', tokens: ['什么', '是', '知识', '？'], tokenPinyin: ['shénme', 'shì', 'zhīshi', ''] },
+            { id: 'p001-zh-3', text: '我想学习。', pinyin: 'Wǒ xiǎng xuéxí.', pt: 'Eu quero aprender.', tokens: ['我', '想', '学习', '。'], tokenPinyin: ['wǒ', 'xiǎng', 'xuéxí', ''] }
+          ]
+        }
+      },
+      {
+        id: 'aula-002',
+        title: 'Aula 002 — Crença, evidência e justificação',
+        shortTitle: 'Aula 002: Crença e justificação',
+        description: 'Os termos centrais da epistemologia: crença, verdade, evidência e justificação.',
+        vocab: ['v001-11', 'v001-3', 'v001-8', 'v001-12', 'v001-1', 'v002-1'],
+        grammarNotes: [
+          { term: 'Have', meaning: 'ter', lang: 'en', note: 'I have evidence = Eu tenho evidências' },
+          { term: 'Can', meaning: 'poder, conseguir', lang: 'en', note: 'Vem antes do verbo, sem “to”: can justify' },
+          { term: 'Justify', meaning: 'justificar', lang: 'en', note: 'Verbo; o substantivo é justification' },
+          { term: 'This', meaning: 'este, esta, isto', lang: 'en', note: 'this belief = esta crença' },
+          { term: '有', py: 'yǒu', meaning: 'ter, haver', lang: 'zh', note: '我有证据 = Eu tenho evidências' },
+          { term: '知道', py: 'zhīdào', meaning: 'saber (um fato)', lang: 'zh', note: '我想知道 = Eu quero saber' }
+        ],
+        tips: [
+          'Correção: 理由 (lǐyóu) quer dizer “razão, motivo”. Em filosofia, “justificação” é 辩护 (biànhù). “Conhecimento é crença verdadeira justificada” = 知识是得到辩护的真信念.',
+          'Inglês: evidence é incontável. Diga “I have evidence” ou “some evidence”, nunca “evidences”.',
+          'Mandarim: 我有 (wǒ yǒu) também tem dois 3º tons seguidos e soa “wó yǒu”.'
+        ],
+        phrases: {
+          en: [
+            { id: 'p001-en-4', text: 'What is truth?', pt: 'O que é verdade?', tokens: ['What', 'is', 'truth', '?'] },
+            { id: 'p001-en-5', text: 'I have evidence.', pt: 'Eu tenho evidências.', tokens: ['I', 'have', 'evidence', '.'] },
+            { id: 'p001-en-6', text: 'How can we justify this belief?', pt: 'Como podemos justificar essa crença?', tokens: ['How', 'can', 'we', 'justify', 'this', 'belief', '?'] }
+          ],
+          zh: [
+            { id: 'p001-zh-4', text: '什么是真理？', pinyin: 'Shénme shì zhēnlǐ?', pt: 'O que é verdade?', tokens: ['什么', '是', '真理', '？'], tokenPinyin: ['shénme', 'shì', 'zhēnlǐ', ''] },
+            { id: 'p001-zh-5', text: '我有证据。', pinyin: 'Wǒ yǒu zhèngjù.', pt: 'Eu tenho evidências.', tokens: ['我', '有', '证据', '。'], tokenPinyin: ['wǒ', 'yǒu', 'zhèngjù', ''] },
+            { id: 'p001-zh-6', text: '我想知道。', pinyin: 'Wǒ xiǎng zhīdào.', pt: 'Eu quero saber.', tokens: ['我', '想', '知道', '。'], tokenPinyin: ['wǒ', 'xiǎng', 'zhīdào', ''] }
+          ]
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO E SALVAMENTO
+    // =========================================================================
+    const STORAGE_KEY = 'trilingua_state_v2';
+    const OLD_KEY = 'trilingua_state_v1';
+    const NEW_PER_DAY = 10;
+    const PERSIST = ['xp', 'srs', 'skillsCount', 'targetLang', 'audioEngine', 'voiceRate', 'activeLessonId', 'customWords', 'streak', 'lastDay', 'newByDay'];
+
+    const state = {
+      xp: 0, srs: {}, skillsCount: { vocab: 0, listen: 0, speak: 0, write: 0 },
+      targetLang: 'en', audioEngine: 'auto', voiceRate: 1, activeLessonId: 'aula-001',
+      customWords: [], streak: 0, lastDay: '', newByDay: { date: '', en: 0, zh: 0 },
+      activeTab: 'vocab',
+      // Revisar
+      vqueue: [], vretried: [], vpractice: false, cardFlipped: false, showVocabList: false, vSession: { done: 0, good: 0 },
+      // Ouvir
+      listenMode: 'phrases', listenIndex: 0, listenOptions: [], listenAnswered: null, listenRevealed: false, toneQ: null,
+      // Falar
+      speakMode: 'phrases', speakIndex: 0, isRecording: false, lastTranscript: '', speakScore: null, recState: 'idle', recUrl: '',
+      // Escrever
+      writeSubTab: 'builder', builderIndex: 0, builderPool: [], builderSelected: [], builderResult: null,
+      dictMode: 'phrases', dictAudioOnly: false, dictationIndex: 0, dictationInput: '', dictationResult: null,
+      hanziCharIndex: 0, hanziShowGuide: true
+    };
+
+    function migrateOld(saved) {
+      // Converte o progresso da versão anterior (níveis 1–3, sem datas) para a nova repetição espaçada.
+      if (saved.xp) state.xp = saved.xp;
+      if (saved.skillsCount) state.skillsCount = Object.assign(state.skillsCount, saved.skillsCount);
+      if (saved.targetLang === 'en' || saved.targetLang === 'zh') state.targetLang = saved.targetLang;
+      if (['auto', 'online', 'native'].includes(saved.audioEngine)) state.audioEngine = saved.audioEngine;
+      if (saved.srs) Object.entries(saved.srs).forEach(([id, v]) => {
+        if (!VOCAB[id] || !v || !v.level) return;
+        const int = v.level === 1 ? 0 : v.level === 2 ? 3 : 7;
+        ['en', 'zh'].forEach(lang => {
+          if (id === 'v001-12' && lang === 'zh') return; // a palavra em chinês mudou (理由 → 辩护)
+          state.srs[id + ':' + lang] = { ef: 2.5, int, reps: int ? 2 : 0, lapses: 0, due: Date.now() + int * DAY, last: Date.now() };
+        });
+      });
+      if (Array.isArray(saved.customLessons)) saved.customLessons.forEach(l => (l.vocab || []).forEach(v => {
+        if (v && String(v.id).startsWith('custom-') && v.pt && v.en && v.zh) state.customWords.push({ id: v.id, pt: v.pt, en: v.en, zh: v.zh, pinyin: v.pinyin || '', lessonId: 'aula-001' });
+      }));
+    }
+
+    function applySaved(saved) {
+      PERSIST.forEach(k => { if (saved[k] !== undefined) state[k] = saved[k]; });
+      if (!state.srs || typeof state.srs !== 'object') state.srs = {};
+      if (!Array.isArray(state.customWords)) state.customWords = [];
+      if (!['en', 'zh'].includes(state.targetLang)) state.targetLang = 'en';
+      if (!['auto', 'online', 'native'].includes(state.audioEngine)) state.audioEngine = 'auto';
+      if (!(state.voiceRate >= 0.5 && state.voiceRate <= 1.5)) state.voiceRate = 1;
+      if (state.activeLessonId !== 'all' && !LESSONS.some(l => l.id === state.activeLessonId)) state.activeLessonId = 'aula-001';
+      state.skillsCount = Object.assign({ vocab: 0, listen: 0, speak: 0, write: 0 }, state.skillsCount || {});
+      state.newByDay = state.newByDay || { date: '', en: 0, zh: 0 };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) applySaved(JSON.parse(raw));
+        else {
+          const old = localStorage.getItem(OLD_KEY);
+          if (old) { migrateOld(JSON.parse(old)); saveState(); }
+        }
+      } catch (e) { /* armazenamento indisponível: segue sem salvar */ }
+      state.customWords.forEach(w => { VOCAB[w.id] = { pt: w.pt, en: w.en, zh: w.zh, pinyin: w.pinyin || '', custom: true }; });
+    }
+
+    function snapshot() { const o = {}; PERSIST.forEach(k => { o[k] = state[k]; }); o.version = 2; o.savedAt = new Date().toISOString(); return o; }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot())); } catch (e) {} }
+
+    function touchStreak() {
+      const t = today();
+      if (state.lastDay !== t) { state.streak = state.lastDay === yesterday() ? (state.streak || 0) + 1 : 1; state.lastDay = t; }
+    }
+    function addXP(amount, skillKey) {
+      state.xp += amount;
+      if (skillKey && state.skillsCount[skillKey] !== undefined) state.skillsCount[skillKey] += 1;
+      touchStreak(); saveState(); updateHeaderMetrics();
+    }
+
+    // Aulas
+    function lessonById(id) {
+      const l = LESSONS.find(x => x.id === id);
+      if (!l) return null;
+      return Object.assign({}, l, { vocab: l.vocab.concat(state.customWords.filter(w => w.lessonId === id).map(w => w.id)) });
+    }
+    function getActiveLesson() {
+      if (state.activeLessonId === 'all') {
+        const all = LESSONS.map(l => lessonById(l.id));
+        const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
+        return {
+          id: 'all', title: 'Todas as aulas', shortTitle: 'Todas as aulas (revisão geral)', description: 'Tudo o que você já recebeu, misturado.',
+          vocab: uniq(all.flatMap(l => l.vocab)),
+          grammarNotes: all.flatMap(l => l.grammarNotes), tips: all.flatMap(l => l.tips || []),
+          phrases: { en: all.flatMap(l => l.phrases.en), zh: all.flatMap(l => l.phrases.zh) }
+        };
+      }
+      return lessonById(state.activeLessonId) || lessonById(LESSONS[0].id);
+    }
+    const vocabItems = lesson => lesson.vocab.filter(id => VOCAB[id]).map(id => Object.assign({ id }, VOCAB[id]));
+
+    // =========================================================================
+    // 3. REPETIÇÃO ESPAÇADA (SM-2 simplificado, separado por idioma)
+    // =========================================================================
+    const sKey = (id, lang) => id + ':' + lang;
+    const getSrs = (id, lang) => state.srs[sKey(id, lang)];
+    function nextSched(prev, q) {
+      const s = prev ? Object.assign({}, prev) : { ef: 2.5, int: 0, reps: 0, lapses: 0 };
+      if (q < 3) { s.reps = 0; s.lapses = (s.lapses || 0) + 1; s.int = 0; s.due = Date.now() + 10 * 60e3; }
+      else {
+        s.reps += 1;
+        s.int = s.reps === 1 ? (q === 5 ? 3 : 1)
+          : s.reps === 2 ? (q === 3 ? 3 : q === 5 ? 8 : 6)
+          : Math.max(s.int + 1, Math.round(s.int * s.ef * (q === 3 ? 0.8 : q === 5 ? 1.3 : 1)));
+        s.ef = Math.max(1.3, s.ef + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
+        s.due = Date.now() + s.int * DAY;
+      }
+      s.last = Date.now();
+      return s;
+    }
+    const fmtInt = s => s.int === 0 ? '10 min' : s.int === 1 ? '1 dia' : s.int + ' dias';
+    const levelOf = s => !s ? 0 : s.int < 3 ? 1 : s.int < 21 ? 2 : 3;
+    const newToday = lang => state.newByDay.date === today() ? (state.newByDay[lang] || 0) : 0;
+    const isDue = (id, lang) => { const s = getSrs(id, lang); return !!s && s.due <= Date.now(); };
+
+    function rateCard(id, lang, q) {
+      const prev = getSrs(id, lang);
+      if (!prev) {
+        if (state.newByDay.date !== today()) state.newByDay = { date: today(), en: 0, zh: 0 };
+        state.newByDay[lang] = (state.newByDay[lang] || 0) + 1;
+      }
+      state.srs[sKey(id, lang)] = nextSched(prev, q);
+    }
+
+    function buildVocabQueue() {
+      const lang = state.targetLang;
+      const items = vocabItems(getActiveLesson()).filter(v => v[lang]);
+      const due = items.filter(v => isDue(v.id, lang)).sort((a, b) => getSrs(a.id, lang).due - getSrs(b.id, lang).due);
+      const fresh = items.filter(v => !getSrs(v.id, lang)).slice(0, Math.max(0, NEW_PER_DAY - newToday(lang)));
+      state.vqueue = due.map(v => v.id).concat(fresh.map(v => v.id));
+      state.vretried = []; state.vpractice = false; state.cardFlipped = false;
+      state.vSession = { done: 0, good: 0 };
+    }
+
+    // =========================================================================
+    // 4. CORREÇÃO DE RESPOSTAS (inglês com tolerância a erro de digitação; mandarim com tons)
+    // =========================================================================
+    const TONE = { '̄': 1, '́': 2, '̌': 3, '̀': 4 };
+    const MARK = ['', '̄', '́', '̌', '̀'];
+    function pyParse(s) {
+      let base = '', tones = '';
+      for (const ch of String(s).normalize('NFD').toLowerCase()) {
+        if (TONE[ch]) tones += TONE[ch];
+        else if (ch >= '1' && ch <= '4') tones += ch;
+        else if (ch === 'v') base += 'u';
+        else if (/[a-z]/.test(ch)) base += ch;
+      }
+      return { base, tones };
+    }
+    const plainPy = s => s.normalize('NFD').replace(/[̀́̄̌]/g, '');
+    function toneOf(syl) { for (const ch of syl.normalize('NFD')) if (TONE[ch]) return TONE[ch]; return 0; }
+    function setTone(syl, t) {
+      const s = plainPy(syl), low = s.toLowerCase();
+      let i = low.indexOf('a'); if (i < 0) i = low.indexOf('e'); if (i < 0 && low.includes('ou')) i = low.indexOf('o');
+      if (i < 0) for (let j = low.length - 1; j >= 0; j--) if ('iou'.includes(low[j])) { i = j; break; }
+      if (i < 0) return syl;
+      let at = i + 1; if (s[at] === '̈') at++;
+      return (s.slice(0, at) + (MARK[t] || '') + s.slice(at)).normalize('NFC');
+    }
+    function toneOptions(sylStr) {
+      const syl = sylStr.trim().split(/\s+/);
+      const idx = syl.map((x, i) => toneOf(x) ? i : -1).filter(i => i >= 0);
+      if (!idx.length) return null;
+      const right = syl.join('');
+      const set = new Set([right]);
+      for (let n = 0; n < 100 && set.size < 4; n++) {
+        const v = syl.slice();
+        const k = idx.length > 1 && Math.random() < 0.4 ? 2 : 1;
+        for (let m = 0; m < k; m++) {
+          const i = idx[Math.floor(Math.random() * idx.length)];
+          let t; do { t = 1 + Math.floor(Math.random() * 4); } while (t === toneOf(syl[i]));
+          v[i] = setTone(syl[i], t);
+        }
+        set.add(v.join(''));
+      }
+      return { right, opts: shuffle([...set]) };
+    }
+    function lev(a, b) {
+      const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= b.length; j++) d[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      return d[a.length][b.length];
+    }
+    const normEn = s => String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^to /, '');
+    const cleanZh = s => String(s).replace(/[\s，。？！、：；,.?!:;"'“”‘’]/g, '');
+
+    // Retorna { status: 'correct' | 'almost' | 'notones' | 'tones' | 'wrong', msg }
+    function checkAnswer(input, item, lang) {
+      const val = String(input || '').trim();
+      if (!val) return { status: 'wrong', msg: 'Resposta vazia.' };
+      if (lang === 'en') {
+        const a = normEn(val), b = normEn(item.text);
+        if (a === b) return { status: 'correct', msg: 'Perfeito!' };
+        if (lev(a, b) <= (b.length > 10 ? 2 : 1)) return { status: 'almost', msg: 'Quase! Só um errinho de digitação.' };
+        return { status: 'wrong', msg: 'Ainda não.' };
+      }
+      if (CJK.test(val)) return cleanZh(val) === cleanZh(item.text) ? { status: 'correct', msg: 'Perfeito! Caracteres certos.' } : { status: 'wrong', msg: 'Os caracteres não batem.' };
+      const a = pyParse(val), b = pyParse(item.pinyin);
+      if (a.base !== b.base) return { status: 'wrong', msg: 'Os sons não batem.' };
+      if (!a.tones) return { status: 'notones', msg: 'Sons certos, mas faltaram os tons. Escreva com números: shen2me shi4.' };
+      if (a.tones === b.tones) return { status: 'correct', msg: 'Perfeito, com os tons!' };
+      return { status: 'tones', msg: 'Sons certos, mas os tons estão errados.' };
+    }
+
+    // =========================================================================
+    // 5. ÁUDIO: voz do aparelho + voz online (reserva) e reconhecimento de fala
+    // =========================================================================
+    let speechVoices = [];
+    let currentUtterance = null;
+    let activeAudioEl = null;
+    let ttsWatchdog = null;
+    const hasSynth = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+    if (hasSynth) {
+      const loadVoices = () => { try { speechVoices = window.speechSynthesis.getVoices() || []; } catch (e) {} };
+      loadVoices();
+      try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { window.speechSynthesis.onvoiceschanged = loadVoices; }
+    }
+    function pickVoice(lang) {
+      const voices = speechVoices.length ? speechVoices : (hasSynth ? (window.speechSynthesis.getVoices() || []) : []);
+      const norm = v => (v.lang || '').toLowerCase().replace('_', '-');
+      const exact = lang === 'zh' ? 'zh-cn' : 'en-us';
+      return voices.find(v => norm(v) === exact) || voices.find(v => norm(v).startsWith(exact)) || voices.find(v => norm(v).startsWith(lang === 'zh' ? 'cmn' : 'en')) || (lang === 'zh' ? voices.find(v => norm(v).startsWith('zh')) : null) || null;
+    }
+
+    function stopAllAudio() {
+      if (ttsWatchdog) { clearTimeout(ttsWatchdog); ttsWatchdog = null; }
+      if (activeAudioEl) { try { activeAudioEl.pause(); } catch (e) {} activeAudioEl = null; }
+      if (hasSynth) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    }
+
+    // Voz online: serviço não oficial do Google Tradutor (precisa de internet; pode falhar sem aviso).
+    function playOnlineTTS(text, lang, rate, onFail) {
+      try {
+        const tl = lang === 'zh' ? 'zh-CN' : 'en-US';
+        const url = `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(String(text).slice(0, 190))}`;
+        const audio = new Audio(url);
+        audio.playbackRate = Math.min(Math.max(rate, 0.5), 1.5);
+        activeAudioEl = audio;
+        let handled = false;
+        const fail = () => { if (handled) return; handled = true; if (onFail) onFail(); else showToast('Não consegui tocar o áudio. Confira o volume e a internet.'); };
+        audio.onerror = fail;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(fail);
+      } catch (e) { if (onFail) onFail(); else showToast('Áudio indisponível neste navegador.'); }
+    }
+
+    function playNativeTTS(text, lang, rate, onFail) {
+      if (!hasSynth) { if (onFail) onFail(); else showToast('Este aparelho não tem voz embutida. Use “Voz online”.'); return; }
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        const utter = new SpeechSynthesisUtterance(text);
+        currentUtterance = utter;
+        const v = pickVoice(lang);
+        if (v) { utter.voice = v; utter.lang = v.lang; } else utter.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+        utter.rate = rate * (lang === 'zh' ? 0.9 : 1);
+        let started = false;
+        utter.onstart = () => { started = true; if (ttsWatchdog) { clearTimeout(ttsWatchdog); ttsWatchdog = null; } };
+        utter.onerror = () => { if (ttsWatchdog) { clearTimeout(ttsWatchdog); ttsWatchdog = null; } if (!started && onFail) onFail(); };
+        utter.onend = () => { currentUtterance = null; };
+        window.speechSynthesis.speak(utter);
+        if (onFail) ttsWatchdog = setTimeout(() => { if (!started && !window.speechSynthesis.speaking) { try { window.speechSynthesis.cancel(); } catch (e) {} onFail(); } }, 900);
+      } catch (e) { if (onFail) onFail(); }
+    }
+
+    function speakText(text, lang, rate) {
+      if (!text) return;
+      stopAllAudio();
+      const r = (rate || 1) * (state.voiceRate || 1);
+      if (state.audioEngine === 'online') return playOnlineTTS(text, lang, r, () => playNativeTTS(text, lang, r, null));
+      if (state.audioEngine === 'native') return playNativeTTS(text, lang, r, null);
+      // Automático: voz do aparelho se houver voz desse idioma (funciona sem internet); senão, voz online.
+      if (pickVoice(lang)) playNativeTTS(text, lang, r, () => playOnlineTTS(text, lang, r, null));
+      else playOnlineTTS(text, lang, r, () => playNativeTTS(text, lang, r, null));
+    }
+
+    let recognitionInstance = null;
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+    function normalizeForSpeech(str, lang) {
+      if (lang === 'zh') return cleanZh(str).split('');
+      return normEn(str).split(' ').filter(Boolean);
+    }
+    function computeSimilarity(expected, actual, lang) {
+      const exp = normalizeForSpeech(expected, lang), act = normalizeForSpeech(actual, lang);
+      if (!exp.length || !act.length) return { pct: 0 };
+      // Acertos na ordem certa (maior subsequência comum), não só palavras soltas
+      const d = Array.from({ length: exp.length + 1 }, () => new Array(act.length + 1).fill(0));
+      for (let i = 1; i <= exp.length; i++) for (let j = 1; j <= act.length; j++)
+        d[i][j] = exp[i - 1] === act[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
+      return { pct: Math.round(d[exp.length][act.length] / Math.max(exp.length, act.length) * 100) };
+    }
+
+    function toggleRecognition(current) {
+      if (state.isRecording && recognitionInstance) { try { recognitionInstance.stop(); } catch (e) {} return; }
+      if (!SpeechRecognitionAPI) { showToast('Este navegador não reconhece fala. Use “Gravar e comparar”.'); return; }
+      try {
+        stopAllAudio();
+        const rec = new SpeechRecognitionAPI();
+        recognitionInstance = rec;
+        rec.lang = state.targetLang === 'zh' ? 'zh-CN' : 'en-US';
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        rec.onstart = () => { state.isRecording = true; state.lastTranscript = ''; state.speakScore = null; renderMain(); };
+        rec.onresult = (event) => {
+          // Usa a melhor entre as alternativas reconhecidas
+          let best = { pct: -1, text: '' };
+          const res = event.results[0];
+          for (let i = 0; i < res.length; i++) {
+            const sim = computeSimilarity(current.text, res[i].transcript, state.targetLang);
+            if (sim.pct > best.pct) best = { pct: sim.pct, text: res[i].transcript };
+          }
+          state.lastTranscript = best.text;
+          state.speakScore = { pct: best.pct };
+          if (best.pct >= 75) { addXP(15, 'speak'); showToast(`Boa pronúncia! ${best.pct}% (+15 XP)`); }
+          else showToast('Tente de novo, mais devagar, imitando o modelo.');
+        };
+        rec.onerror = (event) => {
+          state.isRecording = false;
+          showToast(event.error === 'not-allowed' || event.error === 'service-not-allowed'
+            ? 'Microfone bloqueado. Libere o microfone para este arquivo nas configurações do navegador.'
+            : event.error === 'no-speech' ? 'Não ouvi nada. Fale logo depois de tocar.' : 'Não consegui captar o áudio. Tente de novo.');
+          renderMain();
+        };
+        rec.onend = () => { state.isRecording = false; renderMain(); };
+        rec.start();
+      } catch (e) { state.isRecording = false; showToast('Microfone indisponível aqui.'); renderMain(); }
+    }
+
+    // Gravar a própria voz e comparar com o modelo (funciona mesmo sem reconhecimento de fala)
+    let mediaRecorder = null, recChunks = [], recStream = null;
+    async function toggleSelfRecording() {
+      if (state.recState === 'recording' && mediaRecorder) { mediaRecorder.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { showToast('Gravação não suportada neste navegador.'); return; }
+      try {
+        stopAllAudio();
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recChunks = [];
+        mediaRecorder = new MediaRecorder(recStream);
+        mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recStream.getTracks().forEach(t => t.stop());
+          if (state.recUrl) URL.revokeObjectURL(state.recUrl);
+          state.recUrl = URL.createObjectURL(new Blob(recChunks, { type: mediaRecorder.mimeType || 'audio/webm' }));
+          state.recState = 'ready'; renderMain();
+        };
+        mediaRecorder.start();
+        state.recState = 'recording'; renderMain();
+        setTimeout(() => { if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); }, 15000);
+      } catch (e) { state.recState = 'idle'; showToast('Não consegui usar o microfone. Verifique a permissão.'); renderMain(); }
+    }
+    function playMyRecording() {
+      if (!state.recUrl) return;
+      stopAllAudio();
+      const a = new Audio(state.recUrl); activeAudioEl = a; a.play().catch(() => showToast('Não consegui tocar a gravação.'));
+    }
+    function resetRecording() { if (state.recUrl) { URL.revokeObjectURL(state.recUrl); } state.recUrl = ''; state.recState = 'idle'; }
+
+    // =========================================================================
+    // 6. INTERFACE: aviso, janela, cabeçalho
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('opacity-0'); el.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0'); }, 3200);
+    }
+    function openModal(title, bodyHTML, actions) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+      const actionsEl = document.getElementById('modal-actions');
+      actionsEl.innerHTML = '';
+      actions.forEach(a => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = a.className; btn.textContent = a.label;
+        btn.addEventListener('click', a.onClick);
+        actionsEl.appendChild(btn);
+      });
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden'); overlay.classList.add('flex');
+      hydrateIcons(overlay);
+      const first = overlay.querySelector('input,select'); if (first) first.focus();
+    }
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden'); overlay.classList.remove('flex');
+    }
+
+    const NAV_ON = 'nav-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50/80';
+    const NAV_OFF = 'nav-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800';
+    function updateHeaderMetrics() {
+      const streakTxt = state.lastDay === today() || state.lastDay === yesterday() ? (state.streak || 0) : 0;
+      document.getElementById('xp-counter').textContent = `${streakTxt}d · ${state.xp} XP`;
+      const items = vocabItems(getActiveLesson()).filter(v => v[state.targetLang]);
+      const firm = items.filter(v => levelOf(getSrs(v.id, state.targetLang)) >= 2).length;
+      document.getElementById('mastery-pill').textContent = `${items.length ? Math.round(firm / items.length * 100) : 0}% firme`;
+      const enBtn = document.getElementById('lang-en-btn'), zhBtn = document.getElementById('lang-zh-btn');
+      enBtn.className = state.targetLang === 'en' ? 'px-2.5 py-1.5 rounded-md whitespace-nowrap bg-white text-indigo-700 shadow-sm' : 'px-2.5 py-1.5 rounded-md whitespace-nowrap text-slate-500';
+      zhBtn.className = state.targetLang === 'zh' ? 'px-2.5 py-1.5 rounded-md whitespace-nowrap bg-white text-rose-700 shadow-sm' : 'px-2.5 py-1.5 rounded-md whitespace-nowrap text-slate-500';
+      enBtn.setAttribute('aria-pressed', state.targetLang === 'en'); zhBtn.setAttribute('aria-pressed', state.targetLang === 'zh');
+      const sel = document.getElementById('lesson-select');
+      if (!sel.options.length) {
+        sel.innerHTML = LESSONS.map(l => `<option value="${esc(l.id)}">${esc(l.shortTitle)}</option>`).join('') + '<option value="all">Todas as aulas (revisão geral)</option>';
+      }
+      sel.value = state.activeLessonId;
+      document.querySelectorAll('.nav-btn').forEach(btn => { btn.className = btn.dataset.tab === state.activeTab ? NAV_ON : NAV_OFF; });
+    }
+
+    const langName = l => l === 'zh' ? 'Mandarim' : 'Inglês';
+    function speakBtn(text, lang, rate, cls, inner, title) {
+      return `<button type="button" data-speak-text="${esc(text)}" data-speak-lang="${lang}" data-speak-rate="${rate}" class="speak-btn ${cls}" title="${esc(title || 'Ouvir')}" aria-label="${esc(title || 'Ouvir')}">${inner}</button>`;
+    }
+    function segBtn(attr, val, cur, label) {
+      return `<button type="button" ${attr}="${val}" class="seg-btn flex-1 py-2.5 rounded-xl text-sm font-bold transition ${cur === val ? 'bg-slate-900 text-white' : 'text-slate-600'}">${label}</button>`;
+    }
+
+    // =========================================================================
+    // 7. ABA REVISAR (cartões com repetição espaçada de verdade)
+    // =========================================================================
+    function renderVocabView(container) {
+      const lang = state.targetLang, isZh = lang === 'zh';
+      const lesson = getActiveLesson();
+      const all = vocabItems(lesson).filter(v => v[lang]);
+      const header = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">${state.vpractice ? 'Treino livre' : 'Revisão de hoje'} · ${langName(lang)}</h2>
+            <p class="text-xs text-slate-500">${esc(lesson.shortTitle)}</p>
+          </div>
+          <button id="toggle-vocab-list" type="button" class="w-11 h-11 rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center" title="${state.showVocabList ? 'Ver cartões' : 'Ver lista'}" aria-label="${state.showVocabList ? 'Ver cartões' : 'Ver lista'}">
+            <i data-lucide="${state.showVocabList ? 'layers' : 'list'}" class="w-5 h-5"></i>
+          </button>
+        </div>`;
+
+      if (state.showVocabList) {
+        container.innerHTML = header + renderVocabTableHTML(all, lang);
+        bindVocabCommon(container);
+        return;
+      }
+
+      if (!state.vqueue.length) {
+        const dueTomorrow = all.filter(v => { const s = getSrs(v.id, lang); return s && s.due <= Date.now() + DAY; }).length;
+        const unseen = all.filter(v => !getSrs(v.id, lang)).length;
+        container.innerHTML = header + `
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 text-center space-y-3">
+            <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="calendar-check" class="w-7 h-7"></i></div>
+            <p class="text-lg font-extrabold text-slate-900">${state.vSession.done ? 'Revisão concluída!' : 'Nada para revisar agora'}</p>
+            ${state.vSession.done ? `<p class="text-sm text-slate-600">${state.vSession.good} de ${state.vSession.done} respostas boas.</p>` : ''}
+            <p class="text-sm text-slate-500">Nas próximas 24 h: ${dueTomorrow} cartão(ões). Palavras ainda não vistas: ${unseen}${unseen && newToday(lang) >= NEW_PER_DAY ? ` (limite de ${NEW_PER_DAY} novas por dia atingido)` : ''}.</p>
+            <p class="text-xs text-slate-500">Revisar um pouco todo dia fixa mais do que muito de uma vez.</p>
+            <button id="practice-anyway" type="button" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Treino livre (todas as palavras)</button>
+          </div>`;
+        bindVocabCommon(container);
+        document.getElementById('practice-anyway').addEventListener('click', () => {
+          state.vqueue = shuffle(all.map(v => v.id)); state.vpractice = true; state.vretried = []; state.cardFlipped = false; state.vSession = { done: 0, good: 0 };
+          renderMain();
+        });
+        return;
+      }
+
+      const item = Object.assign({ id: state.vqueue[0] }, VOCAB[state.vqueue[0]]);
+      const s = getSrs(item.id, lang);
+      const lvl = levelOf(s);
+      const levelLabels = ['Nova', 'Aprendendo', 'Firme', 'Dominada'];
+      const levelColors = ['bg-slate-100 text-slate-600', 'bg-amber-100 text-amber-800', 'bg-sky-100 text-sky-800', 'bg-emerald-100 text-emerald-800'];
+      const answer = isZh ? item.zh : item.en;
+      const other = isZh ? 'en' : 'zh';
+      const rateDefs = [[1, 'Errei', 'bg-rose-50 border-rose-200 text-rose-700'], [3, 'Difícil', 'bg-amber-50 border-amber-200 text-amber-800'], [4, 'Bom', 'bg-sky-50 border-sky-200 text-sky-700'], [5, 'Fácil', 'bg-emerald-50 border-emerald-200 text-emerald-700']];
+
+      container.innerHTML = header + `
+        <div class="flex items-center justify-between text-sm text-slate-500 px-1">
+          <span>Faltam <strong class="text-slate-800">${state.vqueue.length}</strong></span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${levelColors[lvl]}">${levelLabels[lvl]}</span>
+        </div>
+
+        <div class="perspective-1000 w-full">
+          <div id="flashcard" role="button" tabindex="0" aria-label="Virar cartão" class="relative w-full min-h-[300px] preserve-3d cursor-pointer ${state.cardFlipped ? 'rotate-y-180' : ''}">
+            <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-6 flex flex-col items-center justify-between text-center">
+              <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Português → ${langName(lang)}</span>
+              <div class="my-auto py-4">
+                <p class="text-3xl font-extrabold text-slate-900 tracking-tight">${esc(item.pt)}</p>
+                <p class="text-sm text-slate-500 mt-3">Diga a resposta em voz alta antes de virar.</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-sm font-semibold text-indigo-600"><i data-lucide="rotate-cw" class="w-4 h-4"></i><span>Toque para revelar</span></div>
+            </div>
+
+            <div class="absolute inset-0 backface-hidden rotate-y-180 bg-white rounded-3xl border-2 ${isZh ? 'border-rose-100' : 'border-indigo-100'} shadow-md p-5 flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-slate-500">${esc(item.pt)}</span>
+                <span class="text-xs font-semibold text-slate-400">Toque para voltar</span>
+              </div>
+              <div class="${isZh ? 'bg-rose-50/70' : 'bg-indigo-50/70'} rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="text-xs font-bold ${isZh ? 'text-rose-600' : 'text-indigo-600'}">${langName(lang)}</span>
+                  <p class="${isZh ? 'text-4xl hanzi-font' : 'text-2xl'} font-bold text-slate-900 leading-snug break-words">${esc(answer)}</p>
+                  ${isZh ? `<p class="text-base font-semibold text-rose-700">${esc(joinPy(item.pinyin))}</p>` : ''}
+                </div>
+                <div class="flex flex-col gap-1.5 shrink-0">
+                  ${speakBtn(answer, lang, 1, `w-11 h-11 rounded-xl ${isZh ? 'bg-rose-600' : 'bg-indigo-600'} text-white flex items-center justify-center`, '<i data-lucide="volume-2" class="w-5 h-5"></i>', 'Ouvir')}
+                  ${speakBtn(answer, lang, 0.65, `w-11 h-11 rounded-xl bg-white border ${isZh ? 'border-rose-200 text-rose-600' : 'border-indigo-200 text-indigo-600'} flex items-center justify-center`, '<i data-lucide="snail" class="w-5 h-5"></i>', 'Ouvir devagar')}
+                </div>
+              </div>
+              ${item[other] ? `<div class="flex items-center justify-between gap-2 text-sm text-slate-500 px-1">
+                <span>${other === 'zh' ? `<span class="hanzi-font text-lg text-slate-700">${esc(item.zh)}</span> ${esc(joinPy(item.pinyin))}` : `Inglês: <strong class="text-slate-700">${esc(item.en)}</strong>`}</span>
+                ${speakBtn(item[other], other, 1, 'w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center', '<i data-lucide="volume-2" class="w-4 h-4"></i>', 'Ouvir')}
+              </div>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.cardFlipped ? `
+            <p class="text-sm text-center font-semibold text-slate-600">Como foi? O cartão volta em:</p>
+            <div class="grid grid-cols-4 gap-2">
+              ${rateDefs.map(([q, label, cls]) => `<button type="button" data-srs="${q}" class="srs-btn py-3 rounded-2xl border font-bold text-sm active:scale-95 transition ${cls}">${label}<span class="block text-xs font-medium opacity-80">${state.vpractice && q >= 3 ? 'treino' : fmtInt(nextSched(s, q))}</span></button>`).join('')}
+            </div>
+          ` : `
+            <div class="flex items-center gap-2">
+              <button id="skip-card" type="button" class="flex-1 py-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm">Pular</button>
+              <button id="flip-card-btn" type="button" class="flex-[2] py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow-sm active:scale-95 transition">Mostrar resposta</button>
+            </div>
+          `}
+        </div>
+
+        ${renderObserveCard(lesson, lang)}
+      `;
+
+      bindVocabCommon(container);
+      const card = document.getElementById('flashcard');
+      const flip = () => { state.cardFlipped = !state.cardFlipped; if (state.cardFlipped) speakText(answer, lang, 1); renderMain(); };
+      card.addEventListener('click', e => { if (!e.target.closest('.speak-btn')) flip(); });
+      card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+      const fb = document.getElementById('flip-card-btn'); if (fb) fb.addEventListener('click', () => { state.cardFlipped = true; speakText(answer, lang, 1); renderMain(); });
+      const sk = document.getElementById('skip-card'); if (sk) sk.addEventListener('click', () => { state.vqueue.push(state.vqueue.shift()); state.cardFlipped = false; renderMain(); });
+      container.querySelectorAll('.srs-btn').forEach(btn => btn.addEventListener('click', () => {
+        const q = parseInt(btn.dataset.srs, 10);
+        if (!state.vpractice) rateCard(item.id, lang, q);
+        else if (q < 3) state.srs[sKey(item.id, lang)] = nextSched(getSrs(item.id, lang), 1);
+        state.vqueue.shift();
+        if (q < 3 && !state.vretried.includes(item.id)) { state.vretried.push(item.id); state.vqueue.push(item.id); }
+        state.vSession.done++; if (q >= 3) state.vSession.good++;
+        state.cardFlipped = false;
+        addXP(q < 3 ? 2 : 10, 'vocab');
+        renderMain();
+      }));
+    }
+
+    function renderObserveCard(lesson, lang) {
+      const notes = lesson.grammarNotes.filter(n => n.lang === lang);
+      if (!notes.length) return '';
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>Observe</h3>
+            <span class="text-xs font-semibold text-slate-400">Toque para ouvir</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${notes.map(n => speakBtn(n.term, n.lang, 0.9, 'text-left px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm', `<span class="font-bold text-slate-900 ${n.lang === 'zh' ? 'hanzi-font' : ''}">${esc(n.term)}</span>${n.py ? ` <span class="text-rose-600">${esc(n.py)}</span>` : ''}<span class="text-slate-500"> = ${esc(n.meaning)}</span>`, 'Ouvir ' + n.term)).join('')}
+          </div>
+        </div>`;
+    }
+
+    function renderVocabTableHTML(list, lang) {
+      const lvlTxt = ['Nova', 'Aprendendo', 'Firme', 'Dominada'];
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+          ${list.map(v => {
+            const s = getSrs(v.id, lang);
+            return `
+            <div class="p-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900">${esc(v.pt)} <span class="text-xs font-medium text-slate-400">· ${lvlTxt[levelOf(s)]}${s ? ' · volta em ' + Math.max(0, Math.ceil((s.due - Date.now()) / DAY)) + ' d' : ''}</span></p>
+                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-sm">
+                  <span class="font-semibold text-indigo-700">${esc(v.en)}</span>
+                  <span class="text-slate-300">•</span>
+                  <span class="font-bold text-rose-700 hanzi-font">${esc(v.zh)}</span>
+                  <span class="text-slate-500">${esc(joinPy(v.pinyin))}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${speakBtn(v.en, 'en', 1, 'w-11 h-10 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold', 'EN', 'Ouvir em inglês')}
+                ${speakBtn(v.zh, 'zh', 1, 'w-11 h-10 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold', '中文', 'Ouvir em mandarim')}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function bindVocabCommon(container) {
+      document.getElementById('toggle-vocab-list').addEventListener('click', () => { state.showVocabList = !state.showVocabList; renderMain(); });
+      attachSpeakButtons(container);
+    }
+
+    // =========================================================================
+    // 8. ABA OUVIR (escuta ativa + treino de tons)
+    // =========================================================================
+    function getPool(kind, lang) {
+      const lesson = getActiveLesson();
+      if (kind === 'vocab') return vocabItems(lesson).filter(v => v[lang]).map(v => ({ id: v.id, text: lang === 'zh' ? v.zh : v.en, pinyin: lang === 'zh' ? joinPy(v.pinyin) : '', syl: v.pinyin, pt: v.pt }));
+      return (lesson.phrases[lang] || []).map(p => ({ id: p.id, text: p.text, pinyin: p.pinyin || '', pt: p.pt, tokens: p.tokens, tokenPinyin: p.tokenPinyin }));
+    }
+
+    function prepareListenQuestion() {
+      state.listenAnswered = null; state.listenRevealed = false;
+      if (state.listenMode === 'tones') {
+        const pool = getPool('vocab', 'zh').filter(v => v.syl && toneOptions(v.syl));
+        if (!pool.length) { state.toneQ = null; return; }
+        const t = pool[state.listenIndex % pool.length];
+        state.toneQ = Object.assign({ item: t, total: pool.length, idx: state.listenIndex % pool.length }, toneOptions(t.syl));
+        return;
+      }
+      const pool = getPool(state.listenMode, state.targetLang);
+      if (!pool.length) { state.listenOptions = []; return; }
+      const target = pool[state.listenIndex % pool.length];
+      const seen = new Set([target.pt]);
+      const others = shuffle(pool.filter(x => x.id !== target.id)).filter(x => !seen.has(x.pt) && seen.add(x.pt)).slice(0, 3);
+      state.listenOptions = shuffle([target].concat(others));
+    }
+
+    function renderListenView(container) {
+      const isZh = state.targetLang === 'zh';
+      if (state.listenMode === 'tones' && !isZh) state.listenMode = 'phrases';
+      if (state.listenMode === 'tones') { if (!state.toneQ) prepareListenQuestion(); return renderTonesView(container); }
+      const pool = getPool(state.listenMode, state.targetLang);
+      if (!pool.length) { container.innerHTML = '<p class="text-center text-slate-500 py-8">Esta aula não tem itens para este modo.</p>'; return; }
+      const idx = state.listenIndex % pool.length;
+      const target = pool[idx];
+      if (!state.listenOptions.length || !state.listenOptions.some(o => o.id === target.id)) prepareListenQuestion();
+
+      container.innerHTML = `
+        <div class="flex items-center bg-white p-1.5 rounded-2xl border border-slate-200 gap-1">
+          ${segBtn('data-lmode', 'phrases', state.listenMode, 'Frases')}
+          ${segBtn('data-lmode', 'vocab', state.listenMode, 'Palavras')}
+          ${isZh ? segBtn('data-lmode', 'tones', state.listenMode, 'Tons') : ''}
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 text-center space-y-4">
+          <div class="flex items-center justify-between text-sm text-slate-500">
+            <span class="font-semibold">Escuta ativa · ${langName(state.targetLang)}</span>
+            <span>${idx + 1} / ${pool.length}</span>
+          </div>
+          <div class="flex items-center justify-center gap-3 py-2">
+            <button id="listen-play-normal" type="button" class="w-16 h-16 rounded-full ${isZh ? 'bg-rose-600' : 'bg-indigo-600'} text-white shadow-md flex items-center justify-center active:scale-95 transition" aria-label="Ouvir"><i data-lucide="volume-2" class="w-7 h-7"></i></button>
+            <button id="listen-play-slow" type="button" class="px-4 py-3 rounded-2xl ${isZh ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-indigo-50 border-indigo-200 text-indigo-700'} border text-sm font-bold flex items-center gap-1.5 active:scale-95 transition"><i data-lucide="snail" class="w-4 h-4"></i>Devagar</button>
+          </div>
+          ${state.listenRevealed || state.listenAnswered ? `
+            <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+              <p class="font-bold text-slate-900 ${isZh ? 'hanzi-font text-2xl' : 'text-lg'}">${esc(target.text)}</p>
+              ${target.pinyin ? `<p class="text-sm font-semibold text-rose-600 mt-0.5">${esc(target.pinyin)}</p>` : ''}
+            </div>
+          ` : `<button id="listen-reveal-btn" type="button" class="text-sm font-semibold text-slate-500 underline underline-offset-4 py-2">Precisa de dica? Mostrar o texto</button>`}
+        </div>
+
+        <div class="space-y-2.5">
+          <p class="text-sm font-bold text-slate-600 px-1">O que você ouviu?</p>
+          ${state.listenOptions.map(opt => {
+            let st = 'bg-white border-slate-200 text-slate-800';
+            if (state.listenAnswered) {
+              if (opt.id === target.id) st = 'bg-emerald-50 border-emerald-500 text-emerald-900';
+              else if (opt.id === state.listenAnswered.selectedId) st = 'bg-rose-50 border-rose-400 text-rose-900';
+              else st = 'bg-white border-slate-200 text-slate-400 opacity-60';
+            }
+            return `<button type="button" data-opt-id="${esc(opt.id)}" ${state.listenAnswered ? 'disabled' : ''} class="listen-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 font-semibold text-base transition flex items-center justify-between ${st}">
+              <span>${esc(opt.pt)}</span>
+              ${state.listenAnswered && opt.id === target.id ? '<i data-lucide="circle-check" class="w-5 h-5 text-emerald-600 shrink-0"></i>' : ''}
+              ${state.listenAnswered && opt.id === state.listenAnswered.selectedId && opt.id !== target.id ? '<i data-lucide="circle-x" class="w-5 h-5 text-rose-500 shrink-0"></i>' : ''}
+            </button>`;
+          }).join('')}
+        </div>
+        ${state.listenAnswered ? `<button id="listen-next-btn" type="button" class="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center gap-2">Próximo áudio <i data-lucide="arrow-right" class="w-4 h-4"></i></button>` : ''}
+      `;
+
+      bindListenModes(container);
+      document.getElementById('listen-play-normal').addEventListener('click', () => speakText(target.text, state.targetLang, 1));
+      document.getElementById('listen-play-slow').addEventListener('click', () => speakText(target.text, state.targetLang, 0.65));
+      const rb = document.getElementById('listen-reveal-btn'); if (rb) rb.addEventListener('click', () => { state.listenRevealed = true; renderMain(); });
+      container.querySelectorAll('.listen-opt-btn').forEach(btn => btn.addEventListener('click', () => {
+        const ok = btn.dataset.optId === target.id;
+        state.listenAnswered = { selectedId: btn.dataset.optId, isCorrect: ok };
+        if (ok) { addXP(state.listenRevealed ? 4 : 10, 'listen'); showToast(state.listenRevealed ? 'Certo! (+4 XP, você viu a dica)' : 'Certo! +10 XP'); }
+        else { showToast('Ouça de novo e compare com o texto.'); speakText(target.text, state.targetLang, 0.8); }
+        renderMain();
+      }));
+      const nb = document.getElementById('listen-next-btn'); if (nb) nb.addEventListener('click', () => { state.listenIndex = (state.listenIndex + 1) % pool.length; prepareListenQuestion(); renderMain(); });
+    }
+
+    function renderTonesView(container) {
+      const q = state.toneQ;
+      if (!q) { container.innerHTML = '<p class="text-center text-slate-500 py-8">Sem palavras com tons nesta aula.</p>'; return; }
+      container.innerHTML = `
+        <div class="flex items-center bg-white p-1.5 rounded-2xl border border-slate-200 gap-1">
+          ${segBtn('data-lmode', 'phrases', state.listenMode, 'Frases')}
+          ${segBtn('data-lmode', 'vocab', state.listenMode, 'Palavras')}
+          ${segBtn('data-lmode', 'tones', state.listenMode, 'Tons')}
+        </div>
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 text-center space-y-3">
+          <div class="flex items-center justify-between text-sm text-slate-500"><span class="font-semibold">Treino de tons</span><span>${q.idx + 1} / ${q.total}</span></div>
+          <p class="text-5xl hanzi-font font-bold text-slate-900">${esc(q.item.text)}</p>
+          <p class="text-sm text-slate-500">${esc(q.item.pt)}</p>
+          <div class="flex items-center justify-center gap-3">
+            <button id="tone-play" type="button" class="w-14 h-14 rounded-full bg-rose-600 text-white flex items-center justify-center" aria-label="Ouvir"><i data-lucide="volume-2" class="w-6 h-6"></i></button>
+            <button id="tone-slow" type="button" class="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold flex items-center gap-1.5"><i data-lucide="snail" class="w-4 h-4"></i>Devagar</button>
+          </div>
+          <p class="text-xs text-slate-500">1º tom ˉ alto e reto · 2º ˊ sobe · 3º ˇ desce e sobe · 4º ˋ cai</p>
+        </div>
+        <p class="text-sm font-bold text-slate-600 px-1">Qual é a pronúncia certa?</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          ${q.opts.map(o => {
+            let st = 'bg-white border-slate-200 text-slate-900';
+            if (state.listenAnswered) {
+              if (o === q.right) st = 'bg-emerald-50 border-emerald-500 text-emerald-900';
+              else if (o === state.listenAnswered.selectedId) st = 'bg-rose-50 border-rose-400 text-rose-900';
+              else st = 'bg-white border-slate-200 text-slate-400 opacity-60';
+            }
+            return `<button type="button" data-tone="${esc(o)}" ${state.listenAnswered ? 'disabled' : ''} class="tone-opt py-4 rounded-2xl border-2 text-xl font-bold ${st}">${esc(o)}</button>`;
+          }).join('')}
+        </div>
+        ${state.listenAnswered ? `<button id="tone-next" type="button" class="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center gap-2">Próxima palavra <i data-lucide="arrow-right" class="w-4 h-4"></i></button>` : ''}
+      `;
+      bindListenModes(container);
+      document.getElementById('tone-play').addEventListener('click', () => speakText(q.item.text, 'zh', 1));
+      document.getElementById('tone-slow').addEventListener('click', () => speakText(q.item.text, 'zh', 0.6));
+      container.querySelectorAll('.tone-opt').forEach(b => b.addEventListener('click', () => {
+        const ok = b.dataset.tone === q.right;
+        state.listenAnswered = { selectedId: b.dataset.tone, isCorrect: ok };
+        if (ok) { addXP(10, 'listen'); showToast('Tom certo! +10 XP'); } else { showToast('Certo era ' + q.right + '. Ouça de novo.'); speakText(q.item.text, 'zh', 0.7); }
+        renderMain();
+      }));
+      const nb = document.getElementById('tone-next'); if (nb) nb.addEventListener('click', () => { state.listenIndex++; prepareListenQuestion(); renderMain(); });
+    }
+
+    function bindListenModes(container) {
+      container.querySelectorAll('[data-lmode]').forEach(btn => btn.addEventListener('click', () => {
+        state.listenMode = btn.dataset.lmode; state.listenIndex = 0; prepareListenQuestion(); renderMain();
+        if (state.listenMode === 'tones' && state.toneQ) speakText(state.toneQ.item.text, 'zh', 1);
+      }));
+    }
+
+    // =========================================================================
+    // 9. ABA FALAR (shadowing + reconhecimento de fala + gravar e comparar)
+    // =========================================================================
+    function renderSpeakView(container) {
+      const lang = state.targetLang, isZh = lang === 'zh';
+      const pool = getPool(state.speakMode, lang);
+      if (!pool.length) { container.innerHTML = '<p class="text-center text-slate-500 py-8">Sem itens nesta aula.</p>'; return; }
+      const idx = state.speakIndex % pool.length;
+      const item = pool[idx];
+      const recLabel = state.recState === 'recording' ? 'Parar gravação' : state.recState === 'ready' ? 'Gravar de novo' : 'Gravar minha voz';
+
+      container.innerHTML = `
+        <div class="flex items-center bg-white p-1.5 rounded-2xl border border-slate-200 gap-1">
+          ${segBtn('data-smode', 'phrases', state.speakMode, 'Frases')}
+          ${segBtn('data-smode', 'vocab', state.speakMode, 'Palavras')}
+        </div>
+
+        <div class="bg-gradient-to-br ${isZh ? 'from-rose-600 to-rose-700' : 'from-indigo-600 to-indigo-700'} text-white rounded-3xl p-5 shadow-md space-y-3">
+          <div class="flex items-center justify-between text-sm text-white/85">
+            <span class="font-bold">Shadowing · ${langName(lang)}</span>
+            <span class="bg-white/20 px-2.5 py-0.5 rounded-full font-semibold">${idx + 1} / ${pool.length}</span>
+          </div>
+          <div class="py-2 text-center">
+            <p class="${isZh ? 'text-4xl hanzi-font' : 'text-2xl'} font-extrabold leading-snug">${esc(item.text)}</p>
+            ${item.pinyin ? `<p class="text-lg font-semibold text-rose-100 mt-1">${esc(item.pinyin)}</p>` : ''}
+            <p class="text-sm text-white/90 mt-2 bg-black/15 inline-block px-3 py-1 rounded-full">${esc(item.pt)}</p>
+          </div>
+          <div class="flex items-center justify-center gap-2.5 pt-1">
+            ${speakBtn(item.text, lang, 1, 'flex-1 py-3 rounded-xl bg-white text-slate-900 font-bold text-sm flex items-center justify-center gap-1.5', '<i data-lucide="volume-2" class="w-4 h-4"></i> Ouvir modelo', 'Ouvir modelo')}
+            ${speakBtn(item.text, lang, 0.65, 'flex-1 py-3 rounded-xl bg-white/15 border border-white/25 text-white font-bold text-sm flex items-center justify-center gap-1.5', '<i data-lucide="snail" class="w-4 h-4"></i> Lento', 'Ouvir devagar')}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-sm text-slate-600 space-y-1.5">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>Shadowing em 3 passos</p>
+          <p>1. Ouça no lento e observe a entonação${isZh ? ' e os tons' : ''}.</p>
+          <p>2. Ouça de novo e fale junto, colado no áudio, como uma sombra.</p>
+          <p>3. Fale sozinho e confira: grave e compare, ou use o microfone de verificação.</p>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">
+          <div>
+            <p class="text-sm font-bold text-slate-800 mb-2">Gravar e comparar</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="self-rec-btn" type="button" class="py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 ${state.recState === 'recording' ? 'bg-rose-600 text-white recording-pulse' : 'bg-slate-900 text-white'}"><i data-lucide="${state.recState === 'recording' ? 'square' : 'mic'}" class="w-4 h-4"></i>${recLabel}</button>
+              <button id="self-play-btn" type="button" ${state.recUrl ? '' : 'disabled'} class="py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 bg-slate-100 text-slate-700 disabled:opacity-40"><i data-lucide="play" class="w-4 h-4"></i>Ouvir minha voz</button>
+            </div>
+            ${state.recUrl ? `<p class="text-xs text-slate-500 mt-2">Alterne: modelo → sua voz → modelo. Repare no ritmo${isZh ? ' e na subida/descida dos tons' : ''}.</p>` : ''}
+          </div>
+
+          ${SpeechRecognitionAPI ? `
+          <div class="pt-3 border-t border-slate-100 flex flex-col items-center text-center space-y-2">
+            <p class="text-sm font-bold text-slate-800 self-start">Verificar pronúncia</p>
+            <button id="mic-record-btn" type="button" class="w-20 h-20 rounded-full flex items-center justify-center text-white shadow-lg transition active:scale-95 ${state.isRecording ? 'bg-rose-600 recording-pulse' : 'bg-indigo-600'}" aria-label="${state.isRecording ? 'Parar' : 'Falar para verificar'}">
+              <i data-lucide="${state.isRecording ? 'square' : 'mic'}" class="w-8 h-8"></i>
+            </button>
+            <p class="text-sm font-bold ${state.isRecording ? 'text-rose-600' : 'text-slate-700'}">${state.isRecording ? 'Ouvindo… fale agora!' : 'Toque e fale a frase'}</p>
+            ${state.lastTranscript ? `
+              <div class="w-full bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-left space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-500">O navegador entendeu:</span>
+                  <span class="text-sm font-extrabold ${state.speakScore && state.speakScore.pct >= 75 ? 'text-emerald-600' : 'text-amber-600'}">${state.speakScore ? state.speakScore.pct : 0}%</span>
+                </div>
+                <p class="font-bold text-slate-900 ${isZh ? 'hanzi-font text-lg' : 'text-base'}">“${esc(state.lastTranscript)}”</p>
+                ${isZh ? '<p class="text-xs text-slate-500">Atenção: o reconhecimento confere as palavras, não os tons. Use “Gravar e comparar” para os tons.</p>' : ''}
+              </div>` : ''}
+          </div>` : `<p class="pt-3 border-t border-slate-100 text-xs text-slate-500">Este navegador não tem reconhecimento de fala (o Chrome no Android tem). “Gravar e comparar” funciona mesmo assim.</p>`}
+
+          <button id="speak-mastered-btn" type="button" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Falei com clareza (+10 XP)</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button id="speak-prev" type="button" class="flex-1 py-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-1"><i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior</button>
+          <button id="speak-next" type="button" class="flex-1 py-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-1">Próxima <i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+        </div>
+      `;
+
+      attachSpeakButtons(container);
+      container.querySelectorAll('[data-smode]').forEach(b => b.addEventListener('click', () => { state.speakMode = b.dataset.smode; state.speakIndex = 0; resetSpeak(); renderMain(); }));
+      const mic = document.getElementById('mic-record-btn'); if (mic) mic.addEventListener('click', () => toggleRecognition(item));
+      document.getElementById('self-rec-btn').addEventListener('click', toggleSelfRecording);
+      document.getElementById('self-play-btn').addEventListener('click', playMyRecording);
+      document.getElementById('speak-mastered-btn').addEventListener('click', () => { addXP(10, 'speak'); showToast('Ótimo treino de fala! +10 XP'); state.speakIndex = (state.speakIndex + 1) % pool.length; resetSpeak(); renderMain(); });
+      document.getElementById('speak-prev').addEventListener('click', () => { state.speakIndex = (state.speakIndex - 1 + pool.length) % pool.length; resetSpeak(); renderMain(); });
+      document.getElementById('speak-next').addEventListener('click', () => { state.speakIndex = (state.speakIndex + 1) % pool.length; resetSpeak(); renderMain(); });
+    }
+    function resetSpeak() { state.lastTranscript = ''; state.speakScore = null; if (state.recState !== 'recording') resetRecording(); }
+
+    // =========================================================================
+    // 10. ABA ESCREVER (montar frase, digitar/ditado, caracteres 田字格)
+    // =========================================================================
+    const isPunct = t => /^[\s.,?!;:。？！，、：；]+$/.test(t);
+    function initBuilderState() {
+      const phrases = getActiveLesson().phrases[state.targetLang] || [];
+      if (!phrases.length) { state.builderPool = []; state.builderSelected = []; return; }
+      const item = phrases[state.builderIndex % phrases.length];
+      let pool = item.tokens.map((t, i) => ({ uid: i + '-' + t, text: t, pinyin: item.tokenPinyin ? item.tokenPinyin[i] : '' })).filter(t => !isPunct(t.text));
+      const order = pool.map(t => t.uid).join('|');
+      for (let n = 0; n < 6 && pool.length > 1; n++) { pool = shuffle(pool); if (pool.map(t => t.uid).join('|') !== order) break; }
+      state.builderPool = pool; state.builderSelected = []; state.builderResult = null;
+    }
+
+    function renderWriteView(container) {
+      container.innerHTML = `
+        <div class="grid grid-cols-3 gap-1 bg-white p-1 rounded-2xl border border-slate-200">
+          <button type="button" data-wtab="builder" class="wtab-btn py-2.5 rounded-xl text-sm font-bold transition ${state.writeSubTab === 'builder' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Montar</button>
+          <button type="button" data-wtab="dictation" class="wtab-btn py-2.5 rounded-xl text-sm font-bold transition ${state.writeSubTab === 'dictation' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Digitar</button>
+          <button type="button" data-wtab="hanzi" class="wtab-btn py-2.5 rounded-xl text-sm font-bold transition ${state.writeSubTab === 'hanzi' ? 'bg-rose-600 text-white' : 'text-slate-600'}">汉字</button>
+        </div>
+        <div id="write-sub-container" class="space-y-4"></div>`;
+      container.querySelectorAll('.wtab-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.writeSubTab = btn.dataset.wtab;
+        if (state.writeSubTab === 'builder') initBuilderState();
+        renderMain();
+      }));
+      const sub = document.getElementById('write-sub-container');
+      if (state.writeSubTab === 'builder') renderBuilderSub(sub);
+      else if (state.writeSubTab === 'dictation') renderDictationSub(sub);
+      else renderHanziCanvasSub(sub);
+    }
+
+    function renderBuilderSub(sub) {
+      const phrases = getActiveLesson().phrases[state.targetLang] || [];
+      if (!phrases.length) { sub.innerHTML = '<p class="text-center text-slate-500 py-8">Sem frases nesta aula.</p>'; return; }
+      const item = phrases[state.builderIndex % phrases.length];
+      if (!state.builderPool.length && !state.builderSelected.length) initBuilderState();
+      const isZh = state.targetLang === 'zh';
+      const tok = (t, i, kind) => `<button type="button" data-${kind}-idx="${i}" class="${kind}-tok-btn px-3.5 py-2.5 rounded-xl ${kind === 'pool' ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-white border-indigo-200 shadow-sm text-slate-900'} border font-bold active:scale-95 transition ${isZh ? 'hanzi-font text-xl' : 'text-base'}">${esc(t.text)}${t.pinyin ? `<span class="block text-xs font-normal text-rose-600 leading-none mt-1">${esc(t.pinyin)}</span>` : ''}</button>`;
+
+      sub.innerHTML = `
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between text-sm text-slate-500">
+            <span class="font-bold">Montar a frase (${langName(state.targetLang)})</span>
+            <span>${(state.builderIndex % phrases.length) + 1} / ${phrases.length}</span>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+            <span class="text-xs font-bold text-slate-500">Traduza para ${langName(state.targetLang).toLowerCase()}</span>
+            <p class="text-lg font-extrabold text-slate-900 mt-0.5">${esc(item.pt)}</p>
+          </div>
+          <div class="min-h-[76px] rounded-2xl border-2 border-dashed ${state.builderResult === 'correct' ? 'border-emerald-400 bg-emerald-50/50' : state.builderResult === 'wrong' ? 'border-rose-400 bg-rose-50/50' : 'border-slate-300 bg-slate-50/50'} p-3 flex flex-wrap gap-2 items-center">
+            ${state.builderSelected.length ? state.builderSelected.map((t, i) => tok(t, i, 'sel')).join('') : '<span class="text-sm text-slate-400 mx-auto">Toque nas palavras abaixo, na ordem certa</span>'}
+          </div>
+          <div class="flex flex-wrap gap-2 justify-center pt-1">${state.builderPool.map((t, i) => tok(t, i, 'pool')).join('')}</div>
+          ${state.builderResult === 'correct' ? `
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold flex items-center justify-between gap-2">
+              <span class="flex items-center gap-1.5"><i data-lucide="circle-check" class="w-4 h-4 shrink-0"></i> Perfeito! <span class="${isZh ? 'hanzi-font' : ''}">${esc(item.text)}</span></span>
+              ${speakBtn(item.text, state.targetLang, 1, 'w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0', '<i data-lucide="volume-2" class="w-4 h-4"></i>', 'Ouvir')}
+            </div>` : state.builderResult === 'wrong' ? `
+            <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold">Ordem incorreta. Toque nas palavras de cima para devolvê-las e tente de novo.</div>` : ''}
+          <div class="flex gap-2 pt-1">
+            ${state.builderResult === 'correct'
+              ? `<button id="builder-next-btn" type="button" class="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm">Próxima frase</button>`
+              : `<button id="builder-reset-btn" type="button" class="px-4 py-3.5 rounded-2xl bg-slate-100 text-slate-600 font-bold text-sm">Limpar</button>
+                 ${state.builderResult === 'wrong' ? `<button id="builder-show-btn" type="button" class="px-4 py-3.5 rounded-2xl bg-slate-100 text-slate-600 font-bold text-sm">Ver resposta</button>` : ''}
+                 <button id="builder-check-btn" type="button" class="flex-1 py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm disabled:opacity-40" ${state.builderPool.length ? 'disabled' : ''}>Verificar</button>`}
+          </div>
+        </div>`;
+
+      sub.querySelectorAll('.pool-tok-btn').forEach(btn => btn.addEventListener('click', () => {
+        const [t] = state.builderPool.splice(parseInt(btn.dataset.poolIdx, 10), 1);
+        state.builderSelected.push(t); state.builderResult = null; renderMain();
+      }));
+      sub.querySelectorAll('.sel-tok-btn').forEach(btn => btn.addEventListener('click', () => {
+        const [t] = state.builderSelected.splice(parseInt(btn.dataset.selIdx, 10), 1);
+        state.builderPool.push(t); state.builderResult = null; renderMain();
+      }));
+      const rb = document.getElementById('builder-reset-btn'); if (rb) rb.addEventListener('click', () => { initBuilderState(); renderMain(); });
+      const sb = document.getElementById('builder-show-btn'); if (sb) sb.addEventListener('click', () => showToast('Resposta: ' + item.text + (item.pinyin ? ' (' + item.pinyin + ')' : '')));
+      const cb = document.getElementById('builder-check-btn'); if (cb) cb.addEventListener('click', () => {
+        const expected = item.tokens.filter(t => !isPunct(t)).join('|');
+        const got = state.builderSelected.map(t => t.text).join('|');
+        if (got.toLowerCase() === expected.toLowerCase()) { state.builderResult = 'correct'; addXP(15, 'write'); speakText(item.text, state.targetLang, 1); showToast('Frase montada! +15 XP'); }
+        else state.builderResult = 'wrong';
+        renderMain();
+      });
+      const nb = document.getElementById('builder-next-btn'); if (nb) nb.addEventListener('click', () => { state.builderIndex = (state.builderIndex + 1) % phrases.length; initBuilderState(); renderMain(); });
+      attachSpeakButtons(sub);
+    }
+
+    function renderDictationSub(sub) {
+      const lang = state.targetLang, isZh = lang === 'zh';
+      const pool = getPool(state.dictMode, lang);
+      if (!pool.length) { sub.innerHTML = '<p class="text-center text-slate-500 py-8">Sem itens nesta aula.</p>'; return; }
+      const item = pool[state.dictationIndex % pool.length];
+      const r = state.dictationResult;
+      const resCls = !r ? '' : r.status === 'correct' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (r.status === 'almost' || r.status === 'notones') ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-800';
+
+      sub.innerHTML = `
+        <div class="flex items-center bg-white p-1.5 rounded-2xl border border-slate-200 gap-1">
+          ${segBtn('data-dmode', 'phrases', state.dictMode, 'Frases')}
+          ${segBtn('data-dmode', 'vocab', state.dictMode, 'Palavras')}
+        </div>
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between text-sm text-slate-500">
+            <span class="font-bold">${state.dictAudioOnly ? 'Ditado (só áudio)' : 'Tradução escrita'} · ${langName(lang)}</span>
+            <span>${(state.dictationIndex % pool.length) + 1} / ${pool.length}</span>
+          </div>
+          <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 min-h-[44px]">
+            <input id="audio-only-toggle" type="checkbox" class="w-5 h-5 accent-indigo-600" ${state.dictAudioOnly ? 'checked' : ''} />
+            Só áudio (ditado de verdade, sem ver o português)
+          </label>
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-xs font-bold text-slate-500">${state.dictAudioOnly ? 'Escreva o que ouvir' : 'Escreva em ' + langName(lang).toLowerCase()}</span>
+              <p class="text-lg font-extrabold text-slate-900 mt-0.5">${state.dictAudioOnly && !r ? '• • •' : esc(item.pt)}</p>
+            </div>
+            ${speakBtn(item.text, lang, 0.85, 'w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm', '<i data-lucide="volume-2" class="w-5 h-5"></i>', 'Ouvir')}
+          </div>
+          <form id="dictation-form" class="space-y-3" autocomplete="off">
+            <input id="dictation-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ${r ? 'disabled' : ''}
+              value="${esc(state.dictationInput)}"
+              placeholder="${isZh ? 'Pinyin com números (shen2me shi4) ou 汉字' : 'Digite em inglês…'}"
+              class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-base font-semibold text-slate-900 disabled:bg-slate-50" />
+            ${isZh && !r ? '<p class="text-xs text-slate-500">Dica: tom com número depois da sílaba. 1 ˉ, 2 ˊ, 3 ˇ, 4 ˋ. Ex.: zhi1shi = zhīshi.</p>' : ''}
+            ${r ? `
+              <div class="p-3.5 rounded-2xl border text-sm font-semibold ${resCls}">
+                <p>${esc(r.msg)}</p>
+                <p class="mt-1">Resposta: <strong class="${isZh ? 'hanzi-font' : ''}">${esc(item.text)}</strong> ${item.pinyin ? `<span>(${esc(item.pinyin)})</span>` : ''}</p>
+                ${state.dictAudioOnly ? `<p class="mt-1 font-normal">Significado: ${esc(item.pt)}</p>` : ''}
+              </div>` : ''}
+            <div class="flex gap-2">
+              ${r ? `<button id="dictation-next-btn" type="button" class="flex-1 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm">Próxima</button>`
+                  : `<button type="submit" class="flex-1 py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Verificar</button>
+                     <button id="dictation-skip-btn" type="button" class="px-4 py-3.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">Pular</button>`}
+            </div>
+          </form>
+        </div>`;
+
+      attachSpeakButtons(sub);
+      sub.querySelectorAll('[data-dmode]').forEach(b => b.addEventListener('click', () => { state.dictMode = b.dataset.dmode; state.dictationIndex = 0; state.dictationInput = ''; state.dictationResult = null; renderMain(); }));
+      document.getElementById('audio-only-toggle').addEventListener('change', e => { state.dictAudioOnly = e.target.checked; state.dictationResult = null; renderMain(); if (state.dictAudioOnly) speakText(item.text, lang, 0.85); });
+      const inputEl = document.getElementById('dictation-input');
+      inputEl.addEventListener('input', e => { state.dictationInput = e.target.value; });
+      document.getElementById('dictation-form').addEventListener('submit', e => {
+        e.preventDefault();
+        if (state.dictationResult) return;
+        const res = checkAnswer(inputEl.value, item, lang);
+        state.dictationResult = res;
+        if (res.status === 'correct') addXP(15, 'write');
+        else if (res.status === 'almost' || res.status === 'notones') addXP(8, 'write');
+        speakText(item.text, lang, 1);
+        renderMain();
+      });
+      const next = () => { state.dictationIndex = (state.dictationIndex + 1) % pool.length; state.dictationInput = ''; state.dictationResult = null; renderMain(); if (state.dictAudioOnly) { const n = pool[state.dictationIndex % pool.length]; speakText(n.text, lang, 0.85); } };
+      const nb = document.getElementById('dictation-next-btn'); if (nb) { nb.addEventListener('click', next); nb.focus(); }
+      const sk = document.getElementById('dictation-skip-btn'); if (sk) sk.addEventListener('click', next);
+    }
+
+    // Traços guardados por caractere (em coordenadas 0–1), para não sumirem ao re-desenhar a tela
+    const hanziStrokes = {};
+    function hanziChars() {
+      const list = [], seen = new Set();
+      vocabItems(getActiveLesson()).forEach(v => Array.from(v.zh || '').forEach(ch => {
+        if (CJK.test(ch) && !seen.has(ch)) { seen.add(ch); list.push({ char: ch, word: v.zh, pinyin: joinPy(v.pinyin), pt: v.pt }); }
+      }));
+      return list;
+    }
+    function renderHanziCanvasSub(sub) {
+      const charList = hanziChars();
+      if (!charList.length) { sub.innerHTML = '<p class="text-center text-slate-500 py-8">Sem caracteres nesta aula.</p>'; return; }
+      const ci = state.hanziCharIndex % charList.length;
+      const current = charList[ci];
+      sub.innerHTML = `
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-xs font-bold text-rose-500">Caderno 田字格</span>
+              <h3 class="text-base font-bold text-slate-900"><span class="hanzi-font">${esc(current.word)}</span> <span class="text-rose-600 font-semibold">${esc(current.pinyin)}</span> — ${esc(current.pt)}</h3>
+            </div>
+            ${speakBtn(current.word, 'zh', 0.8, 'w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0', '<i data-lucide="volume-2" class="w-5 h-5"></i>', 'Ouvir')}
+          </div>
+          <div id="hanzi-box" class="relative w-full aspect-square max-w-[300px] mx-auto rounded-2xl border-2 border-rose-300 overflow-hidden tianzige-bg touch-none select-none shadow-inner">
+            ${state.hanziShowGuide ? `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="hanzi-font text-[190px] leading-none text-slate-200">${esc(current.char)}</span></div>` : ''}
+            <canvas id="hanzi-canvas" class="absolute inset-0 z-10 w-full h-full touch-none" aria-label="Área para escrever o caractere"></canvas>
+          </div>
+          <p class="text-xs text-slate-500 text-center">Trace 2 vezes sobre o modelo. Depois oculte o guia e escreva de memória.</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="hanzi-toggle-guide" type="button" class="py-3 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">${state.hanziShowGuide ? 'Ocultar guia' : 'Mostrar guia'}</button>
+            <button id="hanzi-clear-btn" type="button" class="py-3 rounded-xl bg-rose-50 text-rose-700 text-sm font-bold">Limpar</button>
+            <button id="hanzi-done-btn" type="button" class="py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Pratiquei</button>
+          </div>
+          <div>
+            <p class="text-sm font-bold text-slate-500 mb-2">Escolha o caractere:</p>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${charList.map((c, i) => `<button type="button" data-hidx="${i}" class="hchar-btn w-12 h-12 shrink-0 rounded-xl hanzi-font text-xl font-bold border ${i === ci ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-800 border-slate-200'}">${esc(c.char)}</button>`).join('')}
+            </div>
+          </div>
+        </div>`;
+      attachSpeakButtons(sub);
+      setupHanziCanvas(current.char);
+      document.getElementById('hanzi-toggle-guide').addEventListener('click', () => { state.hanziShowGuide = !state.hanziShowGuide; renderMain(); });
+      document.getElementById('hanzi-done-btn').addEventListener('click', () => {
+        addXP(5, 'write'); showToast('Treino de “' + current.char + '” registrado! +5 XP');
+        hanziStrokes[current.char] = []; state.hanziCharIndex = (ci + 1) % charList.length; renderMain();
+      });
+      sub.querySelectorAll('.hchar-btn').forEach(btn => btn.addEventListener('click', () => { state.hanziCharIndex = parseInt(btn.dataset.hidx, 10); renderMain(); }));
+    }
+
+    function setupHanziCanvas(ch) {
+      const canvas = document.getElementById('hanzi-canvas');
+      if (!canvas) return;
+      const strokes = hanziStrokes[ch] = hanziStrokes[ch] || [];
+      const ctx = canvas.getContext('2d');
+      let W = 0, cur = null;
+      function size() {
+        const r = canvas.getBoundingClientRect(); W = r.width || 280;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * dpr); canvas.height = Math.round(W * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+      }
+      function draw() {
+        ctx.clearRect(0, 0, W, W);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(6, W * 0.035); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        strokes.forEach(s => { ctx.beginPath(); s.forEach((p, i) => i ? ctx.lineTo(p[0] * W, p[1] * W) : ctx.moveTo(p[0] * W, p[1] * W)); if (s.length === 1) ctx.lineTo(s[0][0] * W + 0.1, s[0][1] * W); ctx.stroke(); });
+      }
+      const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+      canvas.addEventListener('pointerdown', e => { e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} cur = [pos(e)]; strokes.push(cur); draw(); });
+      canvas.addEventListener('pointermove', e => { if (!cur) return; e.preventDefault(); cur.push(pos(e)); draw(); });
+      const end = () => { cur = null; };
+      canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+      document.getElementById('hanzi-clear-btn').addEventListener('click', () => { strokes.length = 0; draw(); });
+      size();
+    }
+
+    // =========================================================================
+    // 11. ABA AULAS (progresso, notas, áudio, palavras novas, backup)
+    // =========================================================================
+    function renderLessonsView(container) {
+      const lesson = getActiveLesson();
+      const items = vocabItems(lesson);
+      const statFor = lang => {
+        const its = items.filter(v => v[lang]);
+        return { seen: its.filter(v => getSrs(v.id, lang)).length, firm: its.filter(v => levelOf(getSrs(v.id, lang)) >= 2).length, due: its.filter(v => isDue(v.id, lang)).length, total: its.length };
+      };
+      const en = statFor('en'), zh = statFor('zh');
+      const bar = (n, t, c) => `<div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${c} rounded-full" style="width:${t ? Math.round(n / t * 100) : 0}%"></div></div>`;
+      const rateOpts = [[0.8, 'Devagar'], [1, 'Normal'], [1.15, 'Rápida']];
+
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Seu progresso</h2>
+            <span class="text-sm font-bold text-indigo-600">${state.xp} XP</span>
+          </div>
+          <div class="space-y-3">
+            <div><div class="flex justify-between text-sm mb-1"><span class="font-semibold text-indigo-700">Inglês</span><span class="text-slate-500">${en.seen}/${en.total} vistas · ${en.firm} firmes · ${en.due} para hoje</span></div>${bar(en.firm, en.total, 'bg-indigo-500')}</div>
+            <div><div class="flex justify-between text-sm mb-1"><span class="font-semibold text-rose-700">Mandarim</span><span class="text-slate-500">${zh.seen}/${zh.total} vistas · ${zh.firm} firmes · ${zh.due} para hoje</span></div>${bar(zh.firm, zh.total, 'bg-rose-500')}</div>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            ${[['Revisões', state.skillsCount.vocab], ['Escuta', state.skillsCount.listen], ['Fala', state.skillsCount.speak], ['Escrita', state.skillsCount.write]].map(([l, n]) => `<div class="bg-slate-50 rounded-xl p-2"><p class="text-lg font-extrabold text-slate-900">${n}</p><p class="text-xs text-slate-500">${l}</p></div>`).join('')}
+          </div>
+          <p class="text-xs text-slate-500">“Firme” = a revisão já foi empurrada para 3 dias ou mais.</p>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+          <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">Aula ativa</span>
+          <h3 class="text-base font-bold text-slate-900">${esc(lesson.title)}</h3>
+          <p class="text-sm text-slate-500">${esc(lesson.description)}</p>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+            <div class="bg-slate-50 rounded-xl p-2.5"><p class="text-lg font-extrabold text-slate-900">${items.length}</p><p class="text-xs font-semibold text-slate-500">Palavras</p></div>
+            <div class="bg-slate-50 rounded-xl p-2.5"><p class="text-lg font-extrabold text-indigo-600">${lesson.phrases.en.length}</p><p class="text-xs font-semibold text-slate-500">Frases EN</p></div>
+            <div class="bg-slate-50 rounded-xl p-2.5"><p class="text-lg font-extrabold text-rose-600">${lesson.phrases.zh.length}</p><p class="text-xs font-semibold text-slate-500">Frases 中文</p></div>
+          </div>
+          <button id="play-lesson-btn" type="button" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="headphones" class="w-4 h-4"></i>Ouvir a aula inteira (${langName(state.targetLang).toLowerCase()})</button>
+        </div>
+
+        ${(lesson.tips || []).length ? `
+        <div class="bg-amber-50 rounded-3xl border border-amber-200 p-5 space-y-2">
+          <h3 class="text-sm font-bold text-amber-900">Atenção nesta aula</h3>
+          ${lesson.tips.map(t => `<p class="text-sm text-amber-900">${esc(t)}</p>`).join('')}
+        </div>` : ''}
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-2">
+          <h3 class="text-sm font-bold text-slate-900">Notas gramaticais — Observe</h3>
+          <div class="divide-y divide-slate-100">
+            ${lesson.grammarNotes.map(n => `
+              <div class="py-2.5 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900"><span class="${n.lang === 'zh' ? 'text-rose-600 hanzi-font' : 'text-indigo-600'}">${esc(n.term)}</span>${n.py ? ` <span class="text-rose-500 font-semibold">${esc(n.py)}</span>` : ''} = ${esc(n.meaning)}</p>
+                  <p class="text-sm text-slate-500 mt-0.5">${esc(n.note)}</p>
+                </div>
+                ${speakBtn(n.term, n.lang, 0.9, 'w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0', '<i data-lucide="volume-2" class="w-4 h-4"></i>', 'Ouvir ' + n.term)}
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4 text-indigo-600"></i>Áudio</h3>
+            <button id="test-audio-btn" type="button" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-sm font-bold">Testar voz</button>
+          </div>
+          <p class="text-sm text-slate-500">Automático usa a voz do aparelho (funciona sem internet) e, se ela não existir, a voz online. Voz em chinês ausente? Instale “Chinês (China)” em Configurações → Acessibilidade → Saída de texto para voz.</p>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+            ${[['auto', 'Automático'], ['native', 'Aparelho'], ['online', 'Online']].map(([v, l]) => `<button type="button" data-aengine="${v}" class="aengine-btn py-2.5 rounded-xl text-sm font-bold ${state.audioEngine === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">${l}</button>`).join('')}
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+            ${rateOpts.map(([v, l]) => `<button type="button" data-vrate="${v}" class="vrate-btn py-2.5 rounded-xl text-sm font-bold ${state.voiceRate === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">${l}</button>`).join('')}
+          </div>
+          <p class="text-xs text-slate-500">Voz do aparelho: ${pickVoice('en') ? 'inglês ✓' : 'inglês ✗'} · ${pickVoice('zh') ? 'mandarim ✓' : 'mandarim ✗'}</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="open-add-word-btn" type="button" class="py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i>Adicionar palavra</button>
+          <button id="export-btn" type="button" class="py-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i>Salvar backup</button>
+          <button id="import-btn" type="button" class="py-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="upload" class="w-4 h-4"></i>Restaurar backup</button>
+          <button id="open-reset-btn" type="button" class="py-3.5 rounded-2xl bg-white border border-slate-200 text-rose-600 font-bold text-sm">Zerar progresso</button>
+        </div>
+        <p class="text-xs text-slate-500 text-center">O progresso fica salvo só neste aparelho. Faça backup de vez em quando.<br>Versão: ${esc(APP_VERSION)}</p>
+        ${state.customWords.length ? `
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-2">
+          <h3 class="text-sm font-bold text-slate-900">Suas palavras adicionadas</h3>
+          ${state.customWords.map(w => `<div class="flex items-center justify-between gap-2 text-sm"><span>${esc(w.pt)} · ${esc(w.en)} · <span class="hanzi-font">${esc(w.zh)}</span> ${esc(joinPy(w.pinyin))}</span><button type="button" data-del-word="${esc(w.id)}" class="px-3 py-2 rounded-lg text-rose-600 text-sm font-bold">Remover</button></div>`).join('')}
+        </div>` : ''}
+      `;
+
+      attachSpeakButtons(container);
+      document.getElementById('test-audio-btn').addEventListener('click', () => speakText(state.targetLang === 'zh' ? '什么是知识？' : 'What is knowledge?', state.targetLang, 1));
+      container.querySelectorAll('.aengine-btn').forEach(b => b.addEventListener('click', () => { state.audioEngine = b.dataset.aengine; saveState(); renderMain(); }));
+      container.querySelectorAll('.vrate-btn').forEach(b => b.addEventListener('click', () => { state.voiceRate = parseFloat(b.dataset.vrate); saveState(); renderMain(); speakText(state.targetLang === 'zh' ? '我想学习。' : 'How do we know?', state.targetLang, 1); }));
+      document.getElementById('play-lesson-btn').addEventListener('click', playWholeLesson);
+      document.getElementById('open-add-word-btn').addEventListener('click', openAddWord);
+      document.getElementById('export-btn').addEventListener('click', exportBackup);
+      document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());
+      container.querySelectorAll('[data-del-word]').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.delWord;
+        state.customWords = state.customWords.filter(w => w.id !== id);
+        delete VOCAB[id]; delete state.srs[sKey(id, 'en')]; delete state.srs[sKey(id, 'zh')];
+        state.vqueue = state.vqueue.filter(x => x !== id);
+        saveState(); renderMain(); showToast('Palavra removida.');
+      }));
+      document.getElementById('open-reset-btn').addEventListener('click', () => openModal('Zerar progresso?',
+        '<p>Isso apaga XP, dias seguidos e todo o histórico de revisão. Suas palavras adicionadas continuam. Não dá para desfazer — salve um backup antes, se quiser.</p>',
+        [{ label: 'Cancelar', className: 'px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold', onClick: closeModal },
+         { label: 'Zerar', className: 'px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold', onClick: () => {
+           state.xp = 0; state.srs = {}; state.streak = 0; state.lastDay = ''; state.newByDay = { date: '', en: 0, zh: 0 };
+           state.skillsCount = { vocab: 0, listen: 0, speak: 0, write: 0 };
+           saveState(); buildVocabQueue(); closeModal(); showToast('Progresso zerado.'); renderMain();
+         } }]));
+    }
+
+    // Toca a aula inteira em sequência (frases da língua escolhida, com pausa para repetir)
+    let lessonPlayTimer = null;
+    function playWholeLesson() {
+      const lang = state.targetLang;
+      const list = getPool('vocab', lang).concat(getPool('phrases', lang));
+      let i = 0;
+      if (lessonPlayTimer) clearTimeout(lessonPlayTimer);
+      const step = () => {
+        if (i >= list.length || state.activeTab !== 'lessons') { lessonPlayTimer = null; return; }
+        speakText(list[i].text, lang, 1);
+        const pause = 1800 + list[i].text.length * (lang === 'zh' ? 350 : 90);
+        i++; lessonPlayTimer = setTimeout(step, pause);
+      };
+      showToast('Tocando a aula. Repita em voz alta na pausa depois de cada item.');
+      step();
+    }
+
+    function openAddWord() {
+      openModal('Adicionar palavra', `
+        <div class="space-y-2.5">
+          <select id="new-lesson" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-base">${LESSONS.map(l => `<option value="${esc(l.id)}" ${l.id === state.activeLessonId ? 'selected' : ''}>${esc(l.shortTitle)}</option>`).join('')}</select>
+          <input id="new-pt" type="text" placeholder="Português (ex.: Método)" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-base" />
+          <input id="new-en" type="text" placeholder="Inglês (ex.: Method)" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-base" />
+          <input id="new-zh" type="text" placeholder="Mandarim (ex.: 方法)" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-base hanzi-font" />
+          <input id="new-py" type="text" placeholder="Pinyin com sílabas separadas (fāng fǎ)" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-base" />
+        </div>`,
+        [{ label: 'Cancelar', className: 'px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold', onClick: closeModal },
+         { label: 'Salvar', className: 'px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold', onClick: () => {
+           const g = id => document.getElementById(id).value.trim();
+           const w = { id: 'custom-' + Date.now(), lessonId: g('new-lesson'), pt: g('new-pt'), en: g('new-en'), zh: g('new-zh'), pinyin: g('new-py') };
+           if (!w.pt || !w.en || !w.zh) { showToast('Preencha pelo menos português, inglês e mandarim.'); return; }
+           if (!CJK.test(w.zh)) { showToast('No campo mandarim, use caracteres chineses (汉字).'); return; }
+           state.customWords.push(w);
+           VOCAB[w.id] = { pt: w.pt, en: w.en, zh: w.zh, pinyin: w.pinyin, custom: true };
+           saveState(); closeModal(); buildVocabQueue(); showToast('“' + w.pt + '” adicionada!'); renderMain();
+         } }]);
+    }
+
+    function exportBackup() {
+      try {
+        const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'trilingua-backup-' + today() + '.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('Backup salvo na pasta de downloads.');
+      } catch (e) { showToast('Não consegui gerar o backup aqui.'); }
+    }
+    document.getElementById('import-file').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!data || typeof data !== 'object' || typeof data.srs !== 'object') throw new Error('formato');
+          openModal('Restaurar backup?', `<p>Isto troca o progresso atual pelo do arquivo (${esc(data.savedAt ? new Date(data.savedAt).toLocaleString('pt-BR') : 'sem data')}).</p>`,
+            [{ label: 'Cancelar', className: 'px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold', onClick: closeModal },
+             { label: 'Restaurar', className: 'px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold', onClick: () => {
+               Object.keys(VOCAB).forEach(k => { if (VOCAB[k].custom) delete VOCAB[k]; });
+               applySaved(data);
+               state.customWords = state.customWords.filter(w => w && w.id && w.pt && w.en && w.zh);
+               state.customWords.forEach(w => { VOCAB[w.id] = { pt: String(w.pt), en: String(w.en), zh: String(w.zh), pinyin: String(w.pinyin || ''), custom: true }; });
+               saveState(); buildVocabQueue(); closeModal(); showToast('Backup restaurado.'); renderMain();
+             } }]);
+        } catch (err) { showToast('Arquivo de backup inválido.'); }
+        e.target.value = '';
+      };
+      reader.readAsText(f);
+    });
+
+    // =========================================================================
+    // 12. LIGAÇÕES GERAIS E RENDERIZAÇÃO
+    // =========================================================================
+    function attachSpeakButtons(root) {
+      root.querySelectorAll('.speak-btn').forEach(btn => btn.addEventListener('click', e => {
+        e.stopPropagation();
+        speakText(btn.dataset.speakText, btn.dataset.speakLang, parseFloat(btn.dataset.speakRate || '1'));
+      }));
+    }
+
+    function renderMain() {
+      updateHeaderMetrics();
+      const main = document.getElementById('main-content');
+      try {
+        if (state.activeTab === 'vocab') renderVocabView(main);
+        else if (state.activeTab === 'listen') renderListenView(main);
+        else if (state.activeTab === 'speak') renderSpeakView(main);
+        else if (state.activeTab === 'write') renderWriteView(main);
+        else renderLessonsView(main);
+      } catch (err) {
+        main.innerHTML = '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm text-rose-800">Algo deu errado nesta tela. Troque de aba ou recarregue a página. Seu progresso está salvo.</div>';
+        if (window.console) console.error(err);
+      }
+      hydrateIcons(main);
+    }
+
+    function resetExercises() {
+      state.listenIndex = 0; state.speakIndex = 0; state.builderIndex = 0; state.dictationIndex = 0;
+      state.dictationInput = ''; state.dictationResult = null; state.lastTranscript = ''; state.speakScore = null;
+      state.hanziCharIndex = 0; resetRecording();
+      prepareListenQuestion(); initBuilderState(); buildVocabQueue();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => {
+      if (state.activeTab === btn.dataset.tab) return;
+      stopAllAudio();
+      if (state.isRecording && recognitionInstance) { try { recognitionInstance.abort(); } catch (e) {} state.isRecording = false; }
+      if (state.recState === 'recording' && mediaRecorder) { try { mediaRecorder.stop(); } catch (e) {} }
+      state.activeTab = btn.dataset.tab;
+      if (state.activeTab === 'listen') prepareListenQuestion();
+      if (state.activeTab === 'write' && state.writeSubTab === 'builder') initBuilderState();
+      if (state.activeTab === 'vocab' && !state.vqueue.length && !state.vpractice) {
+        const prevSession = state.vSession; buildVocabQueue(); if (!state.vqueue.length) state.vSession = prevSession;
+      }
+      renderMain(); window.scrollTo(0, 0);
+    }));
+
+    function setLang(l) {
+      if (state.targetLang === l) return;
+      state.targetLang = l;
+      if (l === 'en' && state.listenMode === 'tones') state.listenMode = 'phrases';
+      resetExercises(); saveState(); renderMain();
+    }
+    document.getElementById('lang-en-btn').addEventListener('click', () => setLang('en'));
+    document.getElementById('lang-zh-btn').addEventListener('click', () => setLang('zh'));
+    document.getElementById('lesson-select').addEventListener('change', e => { state.activeLessonId = e.target.value; resetExercises(); saveState(); renderMain(); });
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target.id === 'modal-overlay') closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    // Início
+    loadState();
+    hydrateIcons(document);
+    resetExercises();
+    renderMain();
+
+    // App instalável e com atualização automática (só quando aberto pelo endereço https)
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+
+    // Expor funções puras para teste
+    window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state };
+  })();
+  </script>
+</body>
+</html>
