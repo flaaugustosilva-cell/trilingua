@@ -117,7 +117,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
     const DAY = 864e5;
-    const APP_VERSION = '2026-12-02 · Aulas 001–002';
+    const APP_VERSION = '2026-12-03 · Aulas 001–003';
     const dstr = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const today = () => dstr(Date.now());
     const yesterday = () => dstr(Date.now() - DAY);
@@ -151,7 +151,13 @@
       'v001-10': { pt: 'Aprender',     en: 'To learn',      zh: '学习', pinyin: 'xué xí' },
       'v001-11': { pt: 'Crença',       en: 'Belief',        zh: '信念', pinyin: 'xìn niàn' },
       'v001-12': { pt: 'Justificação', en: 'Justification', zh: '辩护', pinyin: 'biàn hù' },
-      'v002-1':  { pt: 'Razão, motivo', en: 'Reason',       zh: '理由', pinyin: 'lǐ yóu' }
+      'v002-1':  { pt: 'Razão, motivo', en: 'Reason',       zh: '理由', pinyin: 'lǐ yóu' },
+      'v003-1':  { pt: 'Hipótese',     en: 'Hypothesis',    zh: '假设', pinyin: 'jiǎ shè' },
+      'v003-2':  { pt: 'Teoria',       en: 'Theory',        zh: '理论', pinyin: 'lǐ lùn' },
+      'v003-3':  { pt: 'Experimento',  en: 'Experiment',    zh: '实验', pinyin: 'shí yàn' },
+      'v003-4':  { pt: 'Pesquisa',     en: 'Research',      zh: '研究', pinyin: 'yán jiū' },
+      'v003-5':  { pt: 'Explicação',   en: 'Explanation',   zh: '解释', pinyin: 'jiě shì' },
+      'v003-6':  { pt: 'Testar, verificar', en: 'To test',  zh: '检验', pinyin: 'jiǎn yàn' }
     };
 
     const LESSONS = [
@@ -220,6 +226,36 @@
             { id: 'p001-zh-4', text: '什么是真理？', pinyin: 'Shénme shì zhēnlǐ?', pt: 'O que é verdade?', tokens: ['什么', '是', '真理', '？'], tokenPinyin: ['shénme', 'shì', 'zhēnlǐ', ''] },
             { id: 'p001-zh-5', text: '我有证据。', pinyin: 'Wǒ yǒu zhèngjù.', pt: 'Eu tenho evidências.', tokens: ['我', '有', '证据', '。'], tokenPinyin: ['wǒ', 'yǒu', 'zhèngjù', ''] },
             { id: 'p001-zh-6', text: '我想知道。', pinyin: 'Wǒ xiǎng zhīdào.', pt: 'Eu quero saber.', tokens: ['我', '想', '知道', '。'], tokenPinyin: ['wǒ', 'xiǎng', 'zhīdào', ''] }
+          ]
+        }
+      },
+      {
+        id: 'aula-003',
+        title: 'Aula 003 — Hipótese, teoria e experimento',
+        shortTitle: 'Aula 003: Hipótese e teoria',
+        description: 'Como a ciência investiga: hipótese, teoria, experimento, pesquisa e explicação.',
+        vocab: ['v003-1', 'v003-2', 'v003-3', 'v003-4', 'v003-5', 'v003-6', 'v001-8'],
+        grammarNotes: [
+          { term: 'A / An', meaning: 'um, uma', lang: 'en', note: 'Artigo antes de substantivo contável no singular: a hypothesis, an experiment (an antes de som de vogal)' },
+          { term: 'Need', meaning: 'precisar', lang: 'en', note: 'We need more evidence = Precisamos de mais evidências (sem “de” em inglês)' },
+          { term: 'More', meaning: 'mais', lang: 'en', note: 'Vem antes do substantivo: more evidence, more data' },
+          { term: '这个', py: 'zhège', meaning: 'este, esta', lang: 'zh', note: '这 (este) + 个 (classificador): 这个假设 = esta hipótese' },
+          { term: '可以', py: 'kěyǐ', meaning: 'poder', lang: 'zh', note: 'Vem antes do verbo: 可以检验 = pode ser testada' },
+          { term: '检验', py: 'jiǎnyàn', meaning: 'testar, verificar', lang: 'zh', note: '这个假设可以检验 = Essa hipótese pode ser testada' }
+        ],
+        tips: [
+          'Inglês: o plural de hypothesis é hypotheses. A sílaba forte é a segunda: hy-PO-the-sis.',
+          'Inglês: evidence continua incontável: more evidence, nunca “more evidences”.',
+          'Mandarim: 假设 (jiǎshè) também quer dizer “supor”. Em textos científicos aparece ainda 假说 (jiǎshuō) para hipótese formal.',
+          'Mandarim: em 可以 (kěyǐ) há dois 3º tons seguidos; na fala soa “kéyǐ”. E 这个 muitas vezes soa “zhèige”.'
+        ],
+        phrases: {
+          en: [
+            { id: 'p003-en-1', text: 'I have a hypothesis.', pt: 'Eu tenho uma hipótese.', tokens: ['I', 'have', 'a', 'hypothesis', '.'] },
+            { id: 'p003-en-2', text: 'We need more evidence.', pt: 'Precisamos de mais evidências.', tokens: ['We', 'need', 'more', 'evidence', '.'] }
+          ],
+          zh: [
+            { id: 'p003-zh-1', text: '这个假设可以检验。', pinyin: 'Zhège jiǎshè kěyǐ jiǎnyàn.', pt: 'Essa hipótese pode ser testada.', tokens: ['这个', '假设', '可以', '检验', '。'], tokenPinyin: ['zhège', 'jiǎshè', 'kěyǐ', 'jiǎnyàn', ''] }
           ]
         }
       }
