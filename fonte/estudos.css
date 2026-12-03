@@ -1,0 +1,52 @@
+    /* ---- Módulo Estudos ---- */
+    .es-mode { display: flex; gap: 4px; margin-top: 10px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 3px; }
+    .es-mode button { flex: 1; padding: 8px 0; border-radius: 9px; font-size: 14px; font-weight: 700; color: #64748b; min-height: 40px; }
+    .es-mode button.on { background: #fff; color: #4338ca; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+    .es-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+    .es-h2 { font-size: 16px; font-weight: 700; color: #0f172a; }
+    .es-h3 { font-size: 16px; font-weight: 700; color: #0f172a; line-height: 1.3; }
+    .es-text { font-size: 14px; color: #334155; line-height: 1.5; }
+    .es-muted { font-size: 13px; color: #64748b; line-height: 1.45; }
+    .es-center { text-align: center; align-items: center; }
+    .es-big { font-size: 17px; font-weight: 700; color: #0f172a; }
+    .es-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .es-between { justify-content: space-between; }
+    .es-tag { font-size: 12px; font-weight: 700; color: #4338ca; background: #eef2ff; padding: 2px 10px; border-radius: 999px; }
+    .es-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none; }
+    .es-btn.es-sm { min-height: 38px; padding: 0 12px; font-size: 13px; }
+    .es-full { width: 100%; }
+    .es-primary { background: #4f46e5; color: #fff; }
+    .es-ghost { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+    .es-danger { color: #be123c; }
+    .es-good { background: #059669; color: #fff; }
+    .es-bad { background: #e11d48; color: #fff; }
+    .es-easy { background: #0284c7; color: #fff; }
+    .es-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; color: #0f172a; }
+    .es-input:focus { outline: none; border-color: #6366f1; }
+    .es-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569; }
+    .es-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .es-stats div { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 12px; padding: 8px 4px; text-align: center; }
+    .es-stats b { display: block; font-size: 20px; color: #0f172a; }
+    .es-stats span { font-size: 11px; color: #64748b; }
+    .es-flash { border-color: #c7d2fe; }
+    .es-front { font-size: 19px; font-weight: 700; color: #0f172a; line-height: 1.35; padding: 8px 0; }
+    .es-back { font-size: 15px; color: #1e293b; line-height: 1.5; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 12px; }
+    .es-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .es-details summary { cursor: pointer; font-size: 14px; font-weight: 700; color: #4338ca; padding: 4px 0; }
+    .es-details ul { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+    .es-details li { font-size: 14px; color: #334155; line-height: 1.45; padding-left: 14px; position: relative; }
+    .es-details li::before { content: '•'; position: absolute; left: 2px; color: #6366f1; }
+    .es-terms { display: flex; flex-direction: column; }
+    .es-term { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid #f1f5f9; }
+    .es-term b { font-size: 14px; color: #0f172a; }
+    .es-term span { font-size: 14px; color: #334155; line-height: 1.45; }
+    .es-term small, .es-ativ small { font-size: 12px; color: #94a3b8; }
+    .es-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .es-chip { font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; min-height: 36px; }
+    .es-chip.on { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .es-list { display: flex; flex-direction: column; }
+    .es-ativ { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #f1f5f9; }
+    .es-ativ > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .es-ativ b { font-size: 14px; color: #0f172a; }
+    .es-ativ.feita b { text-decoration: line-through; color: #94a3b8; }
+    .es-late { color: #be123c; font-weight: 700; }
