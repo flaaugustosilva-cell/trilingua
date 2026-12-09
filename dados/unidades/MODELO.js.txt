@@ -1,0 +1,45 @@
+// MODELO de arquivo de unidade. Copie para dados/unidades/M01.U01.js (código exato do currículo)
+// e preencha só com o conteúdo efetivamente estudado e auditado. Campos vazios podem ser omitidos.
+// Depois rode:  python3 fonte/build_app.py
+UP.registrarUnidade({
+  codigo: 'M01.U01',                 // código do Documento 01 (Currículo Progressivo)
+  versao: 1,                         // aumente a cada correção da auditoria
+  recebido: 'AAAA-MM-DD',            // data em que o registro da unidade foi recebido
+  atualizado: 'AAAA-MM-DD',          // data da última correção
+  metaDominio: 'D3',                 // meta definida ANTES da avaliação (D3 = referência das unidades introdutórias)
+  retomada: '',                      // ponto exato de retomada (registro de continuidade)
+
+  objetivos: [                       // objetivos da unidade; o domínio (NA, D0–D5) é registrado no app, por objetivo
+    { id: 'o1', texto: '...', essencial: true, meta: 'D3' }
+  ],
+
+  etapas: [                          // blocos de aula; viram cartões (Revisar), exercícios (Praticar) e resumos (Aulas)
+    {
+      id: 'e1', nome: 'Etapa 1', titulo: '...',
+      ideia: '...',                  // síntese auditada
+      pontos: ['...'],
+      perguntas: [{ q: '...', a: '...' }],                  // prática de recuperação
+      praticas: [{ q: '...', ops: ['certa', 'errada'], c: 0, exp: '...' }], // c = índice da alternativa correta
+      glossario: [{ t: 'Termo', d: 'Definição' }],
+      mapa: ''                       // opcional: caminho de um SVG em caderno/
+    }
+  ],
+
+  idiomas: {                         // integração com a área Idiomas (vira uma aula em Idiomas)
+    vocabulario: [{ id: '1', pt: 'Argumento', en: 'Argument', zh: '论证', pinyin: 'lùn zhèng' }],
+    frases: {
+      en: [{ id: 'en-1', text: 'This argument is valid.', pt: 'Este argumento é válido.', tokens: ['This', 'argument', 'is', 'valid', '.'] }],
+      zh: [{ id: 'zh-1', text: '这个论证有效。', pinyin: 'Zhège lùnzhèng yǒuxiào.', pt: 'Este argumento é válido.', tokens: ['这个', '论证', '有效', '。'], tokenPinyin: ['zhège', 'lùnzhèng', 'yǒuxiào', ''] }]
+    },
+    gramatica: [{ term: '...', meaning: '...', lang: 'en', note: '...' }],
+    dicas: ['...']
+  },
+
+  referencias: [                     // biblioteca; V0 sugerida, V1 identidade verificada, V2 parcial, V3 integral, V4 análise crítica
+    { titulo: '...', autor: '...', ano: '', url: '', tipo: 'Livro', idioma: 'PT',
+      natureza: 'Acadêmica', verificacao: 'V1', extensao: '', porque: '' }
+  ],
+
+  questoesAbertas: ['...'],
+  auditoria: ['AAAA-MM-DD — correção ... (fonte)']   // histórico de correções; não apagar entradas antigas
+});

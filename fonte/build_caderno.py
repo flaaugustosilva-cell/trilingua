@@ -105,7 +105,7 @@ footer{{max-width:820px;margin:0 auto;padding:0 16px 32px;color:var(--muted);fon
 <body>
 <header><div class="top"><b>Caderno de Estudos — Flavio</b><small>Atualizado em {agora}</small></div><nav>{nav}</nav></header>
 <main>{secs}</main>
-<footer>Universidade Pessoal · <a href="../teste/">App de estudos (teste)</a> · <a href="../">TriLingua</a></footer>
+<footer>Universidade Pessoal · <a href="../">App Universidade Pessoal</a></footer>
 <script>
 (function(){{
   document.body.classList.add('js');
