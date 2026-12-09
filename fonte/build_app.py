@@ -1,0 +1,147 @@
+"""Gera index.html do app Universidade Pessoal.
+
+Uso, na pasta do repositório:  python3 fonte/build_app.py
+
+Entrada:
+  fonte/idiomas-base.html   motor de idiomas (antigo TriLingua, publicado até 09/12/2026), sem alterações
+  fonte/estudos.css         estilos da área Universidade (herdados da área Estudos de teste)
+  fonte/universidade.css    estilos novos (currículo, unidades)
+  dados/curriculo.js        estrutura oficial do Documento 01 (gerada; não editar à mão)
+  dados/aulas-anteriores.js Aula 001 (registro anterior ao currículo)
+  dados/unidades/*.js       uma unidade por arquivo (ver dados/unidades/LEIA-ME.md)
+  app/universidade.js       lógica da área Universidade
+Saída:
+  index.html
+"""
+import hashlib
+import json
+import pathlib
+import re
+
+root = pathlib.Path(__file__).resolve().parent.parent
+s = (root / 'fonte' / 'idiomas-base.html').read_text(encoding='utf-8')
+
+
+def rep(old, new, count=1):
+    global s
+    assert s.count(old) == count, (old[:70], s.count(old))
+    s = s.replace(old, new)
+
+
+def versao(rel):
+    return hashlib.sha256((root / rel).read_bytes()).hexdigest()[:10]
+
+
+def script(rel):
+    return f'  <script src="{rel}?v={versao(rel)}"></script>\n'
+
+
+# ---------------------------------------------------------------- identidade
+rep('<meta name="apple-mobile-web-app-title" content="TriLingua" />', '<meta name="apple-mobile-web-app-title" content="Universidade" />')
+rep('<title>TriLingua — Português → Inglês → Mandarim</title>', '<title>Universidade Pessoal</title>')
+rep('flex items-center justify-center font-bold text-sm shadow-sm">TL</div>', 'flex items-center justify-center font-bold text-sm shadow-sm">UP</div>')
+rep('<h1 class="text-base font-bold text-slate-900 leading-tight">TriLingua</h1>', '<h1 id="app-title" class="text-base font-bold text-slate-900 leading-tight">Universidade Pessoal</h1>')
+rep("a.download = 'trilingua-backup-' + today() + '.json';", "a.download = 'idiomas-backup-' + today() + '.json';")
+
+# ---------------------------------------------------------------- progresso de idiomas: nova chave, copiada da antiga sem apagá-la
+rep("const STORAGE_KEY = 'trilingua_state_v2';", "const STORAGE_KEY = 'up_idiomas_v2';\n    const TRILINGUA_KEY = 'trilingua_state_v2'; // chave do app TriLingua (mantida como cópia de segurança)")
+rep("        const raw = localStorage.getItem(STORAGE_KEY);\n        if (raw) applySaved(JSON.parse(raw));",
+    "        let raw = localStorage.getItem(STORAGE_KEY);\n"
+    "        if (!raw) { raw = localStorage.getItem(TRILINGUA_KEY); if (raw) localStorage.setItem(STORAGE_KEY, raw); }\n"
+    "        if (raw) applySaved(JSON.parse(raw));")
+
+# ---------------------------------------------------------------- unidades do currículo viram aulas na área Idiomas
+rep("    ];\n\n    // =========================================================================\n    // 2. ESTADO E SALVAMENTO",
+    """    ];
+
+    // Unidades da Universidade com vocabulário PT/EN/ZH (dados/unidades/*.js) entram como aulas de idiomas.
+    (window.UP_UNIDADES_LISTA || []).slice().sort((a, b) => a.codigo.localeCompare(b.codigo)).forEach(u => {
+      const id = (u.idiomas || {});
+      const voc = Array.isArray(id.vocabulario) ? id.vocabulario : [];
+      if (!voc.length) return;
+      const doc = ((window.UP_CURRICULO || {}).modulos || []).flatMap(m => m.unidades).find(x => x.codigo === u.codigo);
+      const titulo = doc ? doc.titulo : u.codigo;
+      const ids = voc.filter(v => v && v.pt && v.en && v.zh).map((v, i) => {
+        const vid = 'up-' + u.codigo + '-' + (v.id || i + 1);
+        VOCAB[vid] = { pt: v.pt, en: v.en, zh: v.zh, pinyin: v.pinyin || '' };
+        return vid;
+      });
+      const pref = p => Object.assign({}, p, { id: 'up-' + u.codigo + '-' + p.id });
+      LESSONS.push({
+        id: 'up-' + u.codigo, title: u.codigo + ' — ' + titulo, shortTitle: u.codigo + ': ' + titulo,
+        description: 'Vocabulário e frases da unidade ' + u.codigo + ' da Universidade.',
+        vocab: ids, grammarNotes: id.gramatica || [], tips: id.dicas || [],
+        phrases: { en: ((id.frases || {}).en || []).map(pref), zh: ((id.frases || {}).zh || []).map(pref) }
+      });
+    });
+
+    // =========================================================================
+    // 2. ESTADO E SALVAMENTO""")
+
+# ---------------------------------------------------------------- moldura: alternância Universidade | Idiomas
+rep('<p class="text-xs font-medium text-slate-500 whitespace-nowrap">PT → EN → 中文</p>',
+    '<p id="app-sub" class="text-xs font-medium text-slate-500 whitespace-nowrap">PT → EN → 中文</p>')
+rep('        <div class="flex items-center gap-1.5">\n          <div class="flex items-center gap-1 bg-amber-50',
+    '        <div id="lang-controls" class="flex items-center gap-1.5">\n          <div class="flex items-center gap-1 bg-amber-50')
+rep('      <div class="mt-2.5 flex items-center justify-between gap-2">\n        <select id="lesson-select"',
+    '      <div id="mode-switch" class="es-mode" role="group" aria-label="Área do app">\n'
+    '        <button type="button" data-mode="estudos">Universidade</button>\n'
+    '        <button type="button" data-mode="idiomas">Idiomas</button>\n'
+    '      </div>\n'
+    '      <div id="lesson-row" class="mt-2.5 flex items-center justify-between gap-2">\n        <select id="lesson-select"')
+rep('<nav class="fixed bottom-0', '<nav id="lang-nav" class="fixed bottom-0')
+
+ES_NAV = '''
+    <nav id="es-nav" style="display:none" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]" aria-label="Navegação da Universidade">
+      <div class="grid grid-cols-5 gap-1">
+        <button type="button" data-es-tab="curriculo" class="es-nav-btn"><i data-lucide="graduation-cap" class="w-5 h-5 mb-0.5"></i><span>Currículo</span></button>
+        <button type="button" data-es-tab="revisar" class="es-nav-btn"><i data-lucide="layers" class="w-5 h-5 mb-0.5"></i><span>Revisar</span></button>
+        <button type="button" data-es-tab="praticar" class="es-nav-btn"><i data-lucide="pen-tool" class="w-5 h-5 mb-0.5"></i><span>Praticar</span></button>
+        <button type="button" data-es-tab="aulas" class="es-nav-btn"><i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i><span>Aulas</span></button>
+        <button type="button" data-es-tab="materiais" class="es-nav-btn"><i data-lucide="list" class="w-5 h-5 mb-0.5"></i><span>Biblioteca</span></button>
+      </div>
+    </nav>
+'''
+rep('\n    <div id="toast"', ES_NAV + '\n    <div id="toast"')
+# Ícone do currículo (lucide "graduation-cap", licença ISC)
+rep('const ICONS = {', 'const ICONS = {"graduation-cap": "<path d=\\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\\" /> <path d=\\"M22 10v6\\" /> <path d=\\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\\" />", ')
+
+# ---------------------------------------------------------------- treino de tons com vozes variadas (opção da área Idiomas)
+rep("""        const v = pickVoice(lang);
+        if (v) { utter.voice = v; utter.lang = v.lang; } else utter.lang = lang === 'zh' ? 'zh-CN' : 'en-US';""",
+    """        const varied = lang === 'zh' && window.__esVozVariada;
+        const zhVoices = varied ? (speechVoices.length ? speechVoices : (window.speechSynthesis.getVoices() || [])).filter(x => /^(zh|cmn)/i.test(x.lang || '')) : [];
+        const v = varied && zhVoices.length ? zhVoices[Math.floor(Math.random() * zhVoices.length)] : pickVoice(lang);
+        if (v) { utter.voice = v; utter.lang = v.lang; } else utter.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+        if (varied) utter.pitch = 0.85 + Math.random() * 0.3;""")
+rep("""      const r = (rate || 1) * (state.voiceRate || 1);
+      if (state.audioEngine === 'online')""",
+    """      const r = (rate || 1) * (state.voiceRate || 1);
+      if (lang === 'zh' && window.__esVozVariada && state.audioEngine !== 'native' && navigator.onLine && Math.random() < 0.4) return playOnlineTTS(text, lang, r, () => playNativeTTS(text, lang, r, null));
+      if (state.audioEngine === 'online')""")
+
+rep('window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state };',
+    'window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state, renderMain, hydrateIcons };')
+
+# ---------------------------------------------------------------- estilos e scripts
+css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fonte' / 'universidade.css').read_text(encoding='utf-8')
+rep('  </style>\n</head>', css + '  </style>\n</head>')
+
+unidades = sorted(p for p in (root / 'dados' / 'unidades').glob('*.js') if re.fullmatch(r'M\d\d\.U\d\d\.js', p.name))
+antes = (script('dados/curriculo.js') + script('dados/aulas-anteriores.js') + script('dados/unidades/_registro.js')
+         + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
+rep('  <script>\n', antes + '  <script>\n')
+rep('  </script>\n</body>',
+    '  </script>\n' + script('app/universidade.js')
+    + "  <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>\n</body>")
+
+(root / 'index.html').write_text(s, encoding='utf-8')
+
+# Lista de arquivos para o service worker guardar (uso sem internet)
+assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+          './dados/curriculo.js', './dados/aulas-anteriores.js', './dados/unidades/_registro.js', './app/universidade.js'] \
+         + [f'./dados/unidades/{p.name}' for p in unidades]
+sw = (root / 'sw.js').read_text(encoding='utf-8')
+sw = re.sub(r"const ASSETS = \[.*?\];", 'const ASSETS = ' + json.dumps(assets) + ';', sw, flags=re.S)
+(root / 'sw.js').write_text(sw, encoding='utf-8')
+print('ok index.html', len(s), 'bytes ·', len(unidades), 'unidades')

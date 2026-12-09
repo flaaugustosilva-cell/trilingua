@@ -1,0 +1,607 @@
+// Universidade Pessoal — área Universidade (currículo, domínio, revisões, aulas, materiais).
+// Regras: Documento 01 (Currículo Progressivo), 02 (Modelos e Metodologias — MAPII) e 03 (Guia de Funcionamento),
+// versão proposta 1.0, 09/12/2026.
+// - Domínio acadêmico em NA e D0–D5, registrado por objetivo, com data e evidência. Nunca inferido de XP,
+//   tempo ou quantidade/percentual de exercícios.
+// - XP pertence só à área Idiomas.
+// - Revisões propostas após 1, 7, 30 e 90 dias, com a data real registrada.
+// - O conteúdo das unidades vem de dados/unidades/ (um arquivo por unidade); o app não inventa conteúdo.
+// Tudo o que você digita ou marca fica só neste aparelho (localStorage).
+(function () {
+  'use strict';
+  const T = window.__trilingua || {};
+  const C = window.UP_CURRICULO || { modulos: [], percursos: [] };
+  const LEG = window.ESTUDOS || { aulas: [], glossario: [], materiais: [], praticas: {}, extensivo: {}, radicais: [] };
+  const UNIDADES = (window.UP_UNIDADES_LISTA || []).slice().sort((a, b) => a.codigo.localeCompare(b.codigo));
+  const KEY = 'up_universidade_v1';
+  const KEY_ANTIGA = 'trilingua_teste_estudos_v2'; // área Estudos da versão de teste (TriLingua)
+  const DAY = 864e5;
+  const NEW_PER_DAY = 10;
+  const NAV_ON = 'es-nav-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50/80';
+  const NAV_OFF = 'es-nav-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800';
+  const TABS = ['curriculo', 'revisar', 'praticar', 'aulas', 'materiais'];
+  const STATUS = ['Quero ver', 'Em andamento', 'Concluído'];
+  const TIPOS = ['Vídeo', 'Texto', 'Artigo', 'Livro', 'Enciclopédia'];
+  const META_SEMANA = { en: 140, zh: 70 }; // minutos por semana (Bloco C do plano de idiomas)
+  const VERTENTES = [
+    ['input', 'Ouvir e ler', 'Entrada com foco no sentido: podcasts, vídeos, textos fáceis'],
+    ['output', 'Falar e escrever', 'Produção com foco no sentido: contar, explicar, escrever'],
+    ['lingua', 'Estudar a língua', 'Vocabulário, gramática, pronúncia, tons, caracteres'],
+    ['fluencia', 'Fluência', 'Repetir o que já sabe, mais rápido e sem travar']
+  ];
+
+  // ---------------------------------------------------------------- MAPII (Documento 02)
+  const NIVEIS = [
+    ['NA', 'Não avaliado', 'Ainda não há evidência; não equivale a D0.'],
+    ['D0', 'Não demonstrado', 'Tentativa realizada sem evidência suficiente de compreensão.'],
+    ['D1', 'Reconhecimento', 'Identifica termos e exemplos familiares, com apoio.'],
+    ['D2', 'Compreensão inicial', 'Explica a ideia central, mas ainda apresenta lacunas ou precisa de apoio.'],
+    ['D3', 'Domínio funcional', 'Explica, justifica e aplica corretamente em tarefa inédita de complexidade adequada, sem ajuda relevante.'],
+    ['D4', 'Domínio avançado', 'Integra conceitos, compara alternativas, explica limites e transfere a contextos variados.'],
+    ['D5', 'Domínio especializado', 'Investiga e produz soluções ou análises rigorosas em problemas especializados, com evidências consistentes.']
+  ];
+  const nivelRank = n => n === 'NA' || !n ? -1 : parseInt(String(n).slice(1), 10);
+  const nivelNome = n => (NIVEIS.find(x => x[0] === n) || NIVEIS[0])[1];
+  const MODALIDADES = ['Diagnóstica', 'Formativa', 'Domínio', 'Retenção', 'Transferência'];
+  const INTERVALOS = [1, 7, 30, 90]; // proposta inicial de espaçamento (revisável)
+  const VERIF = { V0: 'Referência sugerida', V1: 'Identidade bibliográfica verificada', V2: 'Consulta parcial', V3: 'Consulta integral', V4: 'Análise crítica' };
+  const CICLO_DIARIO = [
+    ['Recuperação', 15, 'Recordar conhecimentos sem consultar; corrigir lacunas.'],
+    ['Aquisição', 55, 'Aula dialogada, explicação, demonstrações e leitura.'],
+    ['Prática orientada', 40, 'Resolver problemas com exemplos e ajuda progressiva.'],
+    ['Aplicação independente', 35, 'Resolver tarefa nova, argumentar, investigar ou produzir.'],
+    ['Integração e idiomas', 20, 'Conectar áreas e praticar inglês e mandarim.'],
+    ['Síntese e metacognição', 15, 'Explicar o aprendido, registrar erros e próximos passos.']
+  ];
+  const SEMANA = ['Revisão, avaliação e planejamento breve', 'Fundamentos e conhecimentos novos', 'Consolidação e prática', 'Aprofundamento conceitual',
+    'Investigação e análise de fontes', 'Aplicação e resolução de problemas', 'Integração interdisciplinar e produção']; // índice = getDay()
+  const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+  // ---------------------------------------------------------------- utilidades
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dstr = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const today = () => dstr(Date.now());
+  const addDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return dstr(new Date(y, m - 1, d + n).getTime()); };
+  const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+  const validIso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+  const weekStart = () => { const d = new Date(); const wd = (d.getDay() + 6) % 7; return dstr(Date.now() - wd * DAY); };
+  const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // ---------------------------------------------------------------- conteúdo (aulas anteriores + unidades recebidas)
+  const unidadeDoc = cod => { for (const m of C.modulos) { const u = m.unidades.find(x => x.codigo === cod); if (u) return Object.assign({ modulo: m }, u); } return null; };
+  const unidadeConteudo = cod => UNIDADES.find(u => u.codigo === cod) || null;
+  const D = {
+    curso: 'Universidade Pessoal', cadernoUrl: LEG.cadernoUrl || 'caderno/',
+    aulas: LEG.aulas.map(a => Object.assign({ legado: true, unidade: null }, a)),
+    glossario: LEG.glossario.slice(), materiais: LEG.materiais.map(m => Object.assign({}, m)),
+    praticas: Object.assign({}, LEG.praticas), extensivo: LEG.extensivo || {}, radicais: LEG.radicais || []
+  };
+  const datas = [LEG.atualizado].concat(UNIDADES.map(u => u.atualizado || u.recebido)).filter(validIso).sort();
+  D.atualizado = datas[datas.length - 1] || '';
+  UNIDADES.forEach(u => {
+    const doc = unidadeDoc(u.codigo);
+    const ids = [];
+    (u.etapas || []).forEach((e, i) => {
+      const id = `${u.codigo}:${e.id || 'e' + (i + 1)}`; ids.push(id);
+      D.aulas.push({ id, unidade: u.codigo, aula: u.codigo, etapa: e.nome || `Etapa ${i + 1}`, titulo: e.titulo || (doc ? doc.titulo : u.codigo),
+        area: doc ? doc.titulo : '', ideia: e.ideia || '', pontos: e.pontos || [], perguntas: e.perguntas || [], mapa: e.mapa || '' });
+      if (Array.isArray(e.praticas) && e.praticas.length) D.praticas[id] = e.praticas;
+      (e.glossario || []).forEach(g => D.glossario.push({ t: g.t, d: g.d, e: id }));
+    });
+    (u.referencias || []).forEach((r, i) => D.materiais.push(Object.assign({ id: `${u.codigo}:ref${i + 1}`, etapas: ids.slice(), unidade: u.codigo }, r)));
+  });
+  D.glossario.sort((a, b) => a.t.localeCompare(b.t, 'pt'));
+  const etapaById = id => D.aulas.find(a => a.id === id);
+  const etapaLabel = id => { const a = etapaById(id); return a ? `${a.aula} · ${a.etapa}` : ''; };
+  // Percentual de acertos: só descreve o exercício. Não é nível de domínio (Documento 02 §5 e Documento 03 §4).
+  const faixa = p => p >= 85 ? ['Muitos acertos', 'es-b4'] : p >= 60 ? ['Acertos parciais', 'es-b3'] : ['Rever o conteúdo', 'es-b2'];
+
+  // ---------------------------------------------------------------- estado (com migração da versão de teste)
+  const S = { mode: 'estudos', tab: 'curriculo', filtro: 'all', srs: {}, newByDay: { date: '', n: 0 }, mat: {}, meusMateriais: [], matFiltro: 'all',
+    pratica: {}, mapas: {}, vertentes: {}, vozVariada: false, un: {}, unAberta: '', modAberto: 'M01' };
+  try {
+    let raw = localStorage.getItem(KEY);
+    if (!raw) {
+      // Copia (sem apagar) o progresso da área Estudos do TriLingua de teste.
+      const old = localStorage.getItem(KEY_ANTIGA);
+      if (old) { raw = old; const o = JSON.parse(old); o.migradoDe = KEY_ANTIGA; o.migradoEm = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(o)); }
+    }
+    Object.assign(S, JSON.parse(raw || '{}'));
+  } catch (e) {}
+  if (!S.un || typeof S.un !== 'object') S.un = {};
+  if (!TABS.includes(S.tab)) S.tab = 'curriculo';
+  if (S.mode !== 'idiomas') S.mode = 'estudos';
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  window.__esVozVariada = !!S.vozVariada;
+
+  // ---------------------------------------------------------------- domínio e revisões
+  const reg = cod => (S.un[cod] = S.un[cod] || { aval: {}, conclusao: null, revisoes: [], passo: 0, proxima: '' });
+  const nivelAtual = (cod, objId) => { const h = (S.un[cod] && S.un[cod].aval[objId]) || []; return h.length ? h[h.length - 1] : null; };
+  function situacao(cod) {
+    const cont = unidadeConteudo(cod), r = S.un[cod];
+    if (r && r.conclusao) return ['Concluída', 'es-b4'];
+    if (!cont) return r && Object.keys(r.aval || {}).length ? ['Em estudo', 'es-b3'] : ['Conteúdo não recebido', ''];
+    const objs = (cont.objetivos || []).filter(o => o.essencial !== false);
+    const temAval = r && Object.values(r.aval || {}).some(h => h.length);
+    if (objs.length && objs.every(o => { const a = nivelAtual(cod, o.id); return a && !a.erroCritico && nivelRank(a.nivel) >= nivelRank(o.meta || cont.metaDominio || 'D3'); }))
+      return ['Meta alcançada', 'es-b4'];
+    return temAval ? ['Em estudo', 'es-b3'] : ['Conteúdo recebido', 'es-b5'];
+  }
+  const revisoesDevidas = () => Object.entries(S.un).filter(([, r]) => r.proxima && r.proxima <= today()).map(([cod, r]) => ({ cod, r }));
+
+  // ---------------------------------------------------------------- CURRÍCULO
+  function viewHoje() {
+    const d = new Date().getDay(), dev = revisoesDevidas();
+    return `<div class="es-card"><div class="es-row es-between"><h2 class="es-h2">Hoje · ${DIAS[d]}</h2><span class="es-tag">MAPII</span></div>
+      <p class="es-text"><b>Ênfase do dia:</b> ${esc(SEMANA[d])}.</p>
+      ${dev.length ? `<div class="es-mine"><b>Revisões devidas (${dev.length})</b>${dev.map(x => `<span><button class="es-link" data-es="abrir-un" data-v="${esc(x.cod)}">${esc(x.cod)}</button> · prevista para ${fmtDate(x.r.proxima)}</span>`).join('')}</div>` : '<p class="es-muted">Nenhuma revisão de unidade devida hoje.</p>'}
+      <details class="es-details"><summary>Ciclo diário de referência (3 h)</summary>
+        <div class="es-mini">${CICLO_DIARIO.map(([n, m, d2]) => `<div class="es-mrow"><div><b>${n}</b><small>${d2}</small></div><span class="es-muted">${m} min</span></div>`).join('')}</div>
+        <p class="es-muted">Tempos flexíveis; não há prazo rígido para concluir uma unidade. Avance pelo domínio, não pelo calendário.</p></details></div>`;
+  }
+  function viewCurriculo() {
+    if (S.unAberta && unidadeDoc(S.unAberta)) return viewUnidade(S.unAberta);
+    const m01 = C.modulos[0] || {};
+    const recebidas = UNIDADES.length, total = C.modulos.reduce((n, m) => n + m.unidades.length, 0);
+    const mods = C.modulos.map(m => {
+      const aberto = S.modAberto === m.codigo;
+      const conc = m.unidades.filter(u => S.un[u.codigo] && S.un[u.codigo].conclusao).length;
+      const rec = m.unidades.filter(u => unidadeConteudo(u.codigo)).length;
+      return `<div class="es-card"><button class="es-modh" data-es="mod" data-v="${m.codigo}" aria-expanded="${aberto}">
+          <span class="es-tag">${m.codigo}</span><span class="es-modt"><b>${esc(m.titulo)}</b><small>${m.unidades.length} unidades · ${rec} recebidas · ${conc} concluídas</small></span><span class="es-chev">${aberto ? '−' : '+'}</span></button>
+        ${aberto ? `<p class="es-muted">${esc(m.finalidade)}</p>
+          <div class="es-mini">${m.unidades.map(u => { const [st, cls] = situacao(u.codigo); return `<button class="es-urow" data-es="abrir-un" data-v="${u.codigo}"><div><b>${u.codigo} ${esc(u.titulo)}</b><small>${esc(u.temas)}</small></div><span class="es-badge ${cls}">${st}</span></button>`; }).join('')}</div>
+          <p class="es-muted"><b>Síntese de aprendizagem:</b> ${esc(m.sintese)}</p>` : ''}</div>`;
+    }).join('');
+    const percs = C.percursos.map(p => `<div class="es-term"><b>${p.numero} ${esc(p.titulo)}</b><small>Base integrada: ${esc(p.base)}</small><span>${esc(p.conteudo)}</span><small>Aplicação avançada: ${esc(p.aplicacao)}</small></div>`).join('');
+    return `${viewHoje()}
+      ${m01.retomada ? `<div class="es-card es-flash"><h2 class="es-h2">Ponto de retomada</h2><p class="es-text">${esc(m01.retomada.replace(/^Ponto de retomada:\s*/, ''))}</p>
+        <button class="es-btn es-ghost es-sm" data-es="ir-aulas">Ver Aula 001 nas Aulas</button></div>` : ''}
+      <div class="es-card"><h2 class="es-h2">Currículo Progressivo</h2>
+        <p class="es-muted">${C.modulos.length} módulos · ${total} unidades · ${recebidas} com conteúdo recebido. O conteúdo de cada unidade entra no app quando é enviado; até lá aparecem só o título e os temas do Documento 01.</p></div>
+      ${mods}
+      <div class="es-card"><details class="es-details"><summary>Percursos disciplinares (${C.percursos.length})</summary>
+        <p class="es-muted">Complementam os módulos e começam em paralelo quando houver base suficiente: fundamentos → graduação introdutória → aprofundamento → investigação e produção.</p>
+        <div class="es-terms">${percs}</div></details></div>
+      <div class="es-card"><details class="es-details"><summary>Níveis de domínio (NA, D0–D5)</summary>
+        <div class="es-mini">${NIVEIS.map(([c, n, d]) => `<div class="es-mrow"><div><b>${c} — ${n}</b><small>${d}</small></div></div>`).join('')}</div>
+        <p class="es-muted">Rubrica operacional proposta, não escala psicométrica validada. XP, tempo e percentual de acertos não comprovam domínio.</p></details></div>
+      ${viewBackup()}`;
+  }
+  function viewUnidade(cod) {
+    const doc = unidadeDoc(cod), cont = unidadeConteudo(cod), r = S.un[cod] || { aval: {}, revisoes: [] }, [st, cls] = situacao(cod);
+    const voltar = `<button class="es-btn es-ghost es-sm" data-es="fechar-un">← Voltar ao currículo</button>`;
+    const cab = `<div class="es-card"><div class="es-row es-between"><span class="es-tag">${cod}</span><span class="es-badge ${cls}">${st}</span></div>
+      <h2 class="es-h3">${esc(doc.titulo)}</h2><p class="es-muted">${esc(doc.modulo.codigo)} · ${esc(doc.modulo.titulo)}</p><p class="es-text">${esc(doc.temas)}</p>${voltar}</div>`;
+    if (!cont) return `${cab}<div class="es-card es-center"><p class="es-big">Conteúdo ainda não recebido</p>
+      <p class="es-muted">Esta unidade entra no app quando o registro dela for enviado (objetivos, etapas, exercícios, vocabulário e fontes). O app não cria conteúdo por conta própria.</p></div>`;
+    const meta = cont.metaDominio || 'D3';
+    const objs = (cont.objetivos || []).map(o => {
+      const a = nivelAtual(cod, o.id), hist = (r.aval && r.aval[o.id]) || [], om = o.meta || meta;
+      return `<div class="es-vt"><div class="es-row es-between"><b>${esc(o.texto)}</b><span class="es-badge ${a ? (a.erroCritico ? 'es-b1' : nivelRank(a.nivel) >= nivelRank(om) ? 'es-b4' : 'es-b3') : ''}">${a ? `${a.nivel}${a.erroCritico ? ' · erro crítico' : ''}` : 'NA'}</span></div>
+        <small>${o.essencial === false ? 'Objetivo complementar' : 'Objetivo essencial'} · meta ${om}${a ? ` · último registro ${fmtDate(a.data)} (${esc(a.modalidade)})` : ''}</small>
+        <details class="es-details"><summary>Registrar avaliação${hist.length ? ` · histórico (${hist.length})` : ''}</summary>
+          ${hist.length ? `<ul class="es-links">${hist.map(h => `<li><span>${fmtDate(h.data)} · <b>${h.nivel}</b> · ${esc(h.modalidade)}${h.erroCritico ? ' · erro crítico' : ''}${h.evidencia ? ` — ${esc(h.evidencia)}` : ''}</span></li>`).join('')}</ul>` : ''}
+          <div class="es-mapform">
+            <select class="es-input" id="av-n-${esc(o.id)}" aria-label="Nível">${NIVEIS.map(([c, n]) => `<option value="${c}">${c} — ${n}</option>`).join('')}</select>
+            <select class="es-input" id="av-m-${esc(o.id)}" aria-label="Modalidade">${MODALIDADES.map(m => `<option>${m}</option>`).join('')}</select>
+            <input class="es-input" type="date" id="av-d-${esc(o.id)}" value="${today()}" aria-label="Data real">
+            <textarea class="es-input" rows="2" id="av-e-${esc(o.id)}" placeholder="Evidência: tarefa, resposta, correção, tipo de ajuda..." aria-label="Evidência"></textarea>
+            <label class="es-check"><input type="checkbox" id="av-c-${esc(o.id)}"> Houve erro crítico</label>
+            <button class="es-btn es-primary es-full" data-es="avaliar" data-id="${esc(o.id)}">Registrar</button></div></details></div>`;
+    }).join('');
+    const etapas = D.aulas.filter(a => a.unidade === cod);
+    const voc = (cont.idiomas && cont.idiomas.vocabulario) || [];
+    const refs = cont.referencias || [];
+    const devida = r.proxima && r.proxima <= today();
+    const [okMeta] = situacao(cod);
+    const rev = r.conclusao ? `<p class="es-text">Concluída em <b>${fmtDate(r.conclusao.data)}</b>.${r.proxima ? ` Próxima revisão: <b class="${devida ? 'es-late' : ''}">${fmtDate(r.proxima)}</b>.` : ' Ciclo proposto de revisões (1, 7, 30 e 90 dias) cumprido.'}</p>
+        ${(r.revisoes || []).length ? `<ul class="es-links">${r.revisoes.map(v => `<li><span>${fmtDate(v.data)} · ${v.resultado === 'retida' ? 'retida' : 'falhou'}${v.nota ? ` — ${esc(v.nota)}` : ''}</span></li>`).join('')}</ul>` : ''}
+        ${r.proxima ? `<div class="es-mapform"><input class="es-input" type="date" id="rv-d" value="${today()}" aria-label="Data real da revisão">
+          <input class="es-input" id="rv-n" placeholder="Observação (opcional)" aria-label="Observação">
+          <div class="es-grade es-grade2"><button class="es-btn es-bad" data-es="revisao" data-v="falha">Não retive</button><button class="es-btn es-good" data-es="revisao" data-v="retida">Retive</button></div></div>` : ''}`
+      : `<p class="es-muted">Quando todos os objetivos essenciais atingirem a meta, sem erro crítico, registre a conclusão. As revisões ficam agendadas a partir da data real.</p>
+        <input class="es-input" type="date" id="cc-d" value="${today()}" aria-label="Data da conclusão">
+        <button class="es-btn ${okMeta === 'Meta alcançada' ? 'es-primary' : 'es-ghost'} es-full" data-es="concluir">Registrar conclusão da unidade</button>`;
+    return `${cab}
+      ${cont.retomada ? `<div class="es-card es-flash"><h2 class="es-h2">Ponto de retomada</h2><p class="es-text">${esc(cont.retomada)}</p></div>` : ''}
+      <div class="es-card"><h2 class="es-h2">Objetivos e domínio</h2><p class="es-muted">Meta da unidade definida antes da avaliação: ${meta}. Um erro essencial não é compensado pela média dos acertos.</p>${objs || '<p class="es-muted">Nenhum objetivo registrado no conteúdo desta unidade.</p>'}</div>
+      ${etapas.length ? `<div class="es-card"><h2 class="es-h2">Etapas (${etapas.length})</h2><div class="es-mini">${etapas.map(a => `<div class="es-mrow"><div><b>${esc(a.etapa)} — ${esc(a.titulo)}</b><small>${a.perguntas.length} perguntas · ${(D.praticas[a.id] || []).length} exercícios</small></div>
+        <div class="es-row"><button class="es-btn es-ghost es-sm" data-es="revisar-etapa" data-v="${esc(a.id)}">Revisar</button>${D.praticas[a.id] ? `<button class="es-btn es-ghost es-sm" data-es="pratica" data-v="${esc(a.id)}">Praticar</button>` : ''}</div></div>`).join('')}</div>
+        <button class="es-btn es-ghost es-sm" data-es="ir-aulas">Ver resumos nas Aulas</button></div>` : ''}
+      ${voc.length ? `<div class="es-card"><h2 class="es-h2">Vocabulário PT · EN · 中文</h2><div class="es-mini">${voc.map(v => `<div class="es-mrow"><div><b>${esc(v.pt)}</b><small>${esc(v.en)} · <span class="hanzi-font">${esc(v.zh)}</span> ${esc(v.pinyin || '')}</small></div></div>`).join('')}</div>
+        <p class="es-muted">Estas palavras também aparecem na área Idiomas, na aula ${esc(cod)}.</p></div>` : ''}
+      ${refs.length ? `<div class="es-card"><h2 class="es-h2">Referências (${refs.length})</h2><div class="es-mini">${refs.map(m => `<div class="es-mrow"><div><b>${esc(m.titulo)}</b><small>${esc(m.autor || '')}${m.ano ? ' · ' + esc(m.ano) : ''} · ${esc(m.natureza || m.tipo || '')}${m.verificacao ? ` · ${esc(m.verificacao)} ${esc(VERIF[m.verificacao] || '')}` : ''}</small></div>${matLink(m)}</div>`).join('')}</div></div>` : ''}
+      ${(cont.questoesAbertas || []).length ? `<div class="es-card"><h2 class="es-h2">Questões em aberto</h2><ul class="es-list">${cont.questoesAbertas.map(q => `<li class="es-term"><span>${esc(q)}</span></li>`).join('')}</ul></div>` : ''}
+      ${(cont.auditoria || []).length ? `<div class="es-card"><details class="es-details"><summary>Auditoria e histórico de correções (${cont.auditoria.length})</summary><ul>${cont.auditoria.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details></div>` : ''}
+      <div class="es-card"><h2 class="es-h2">Conclusão e revisões</h2>${rev}</div>`;
+  }
+
+  // ---------------------------------------------------------------- REVISAR (cartões)
+  let queue = [], current = null, revealed = false, sessionDone = 0, minhaExplicacao = '';
+  function allCards() {
+    const cards = [];
+    D.aulas.forEach(a => a.perguntas.forEach((p, i) => cards.push({ id: `q:${a.id}:${i}`, tipo: 'Pergunta', aulaId: a.id, frente: p.q, verso: p.a })));
+    D.glossario.forEach(g => cards.push({ id: `g:${g.t}`, tipo: 'Termo', aulaId: g.e, frente: g.t, verso: g.d }));
+    return cards;
+  }
+  const filtered = () => allCards().filter(c => S.filtro === 'all' || (S.filtro === 'perguntas' ? c.tipo === 'Pergunta' : S.filtro === 'termos' ? c.tipo === 'Termo' : c.aulaId === S.filtro));
+  function intercalar(cards) {
+    const grupos = {};
+    shuffle(cards).forEach(c => { const k = c.aulaId + c.tipo; (grupos[k] = grupos[k] || []).push(c); });
+    const filas = Object.values(grupos), out = [];
+    while (filas.some(f => f.length)) filas.forEach(f => { if (f.length) out.push(f.shift()); });
+    return out;
+  }
+  function buildQueue() {
+    if (S.newByDay.date !== today()) S.newByDay = { date: today(), n: 0 };
+    const now = Date.now(), cards = filtered();
+    const due = shuffle(cards.filter(c => S.srs[c.id] && S.srs[c.id].due <= now));
+    const fresh = intercalar(cards.filter(c => !S.srs[c.id])).slice(0, Math.max(0, NEW_PER_DAY - S.newByDay.n));
+    queue = intercalar(due.concat(fresh)); current = queue.shift() || null; revealed = false; minhaExplicacao = '';
+  }
+  let praticaLivre = false;
+  function grade(g) {
+    if (!current) return;
+    if (!praticaLivre) {
+      const r = S.srs[current.id];
+      if (!r) S.newByDay.n++;
+      const ivl = r ? r.ivl : 0;
+      let next;
+      if (g === 'errei') { next = 0; queue.push(current); }
+      else if (g === 'acertei') next = ivl < 1 ? 1 : ivl < 3 ? 3 : Math.round(ivl * 2.5);
+      else next = ivl < 1 ? 4 : Math.round(ivl * 3.5);
+      S.srs[current.id] = { ivl: next, due: g === 'errei' ? Date.now() : Date.now() + next * DAY, reps: (r ? r.reps : 0) + 1 };
+      save();
+    } else if (g === 'errei') queue.push(current);
+    if (g !== 'errei') sessionDone++;
+    current = queue.shift() || null; revealed = false; minhaExplicacao = ''; render();
+  }
+  if (S.filtro !== 'all' && S.filtro !== 'perguntas' && S.filtro !== 'termos' && !etapaById(S.filtro)) S.filtro = 'all';
+  const filtroOptions = () => [['all', 'Tudo (intercalado)'], ['perguntas', 'Só perguntas'], ['termos', 'Só termos do glossário']].concat(D.aulas.map(a => [a.id, `${a.aula} · ${a.etapa}`]))
+    .map(([v, l]) => `<option value="${esc(v)}" ${S.filtro === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  function viewRevisar() {
+    const cards = filtered(), now = Date.now();
+    const vistos = cards.filter(c => S.srs[c.id]).length;
+    const firmes = cards.filter(c => S.srs[c.id] && S.srs[c.id].ivl >= 3).length;
+    const hoje = cards.filter(c => S.srs[c.id] && S.srs[c.id].due <= now).length;
+    let card;
+    if (!current) {
+      card = `<div class="es-card es-center"><p class="es-big">Nada para revisar agora</p>
+        <p class="es-muted">${sessionDone ? `Você revisou ${sessionDone} cartões nesta sessão. ` : ''}Entram até ${NEW_PER_DAY} cartões novos por dia. Volte amanhã, troque o filtro ou vá para Praticar.</p>
+        <button class="es-btn es-ghost" data-es="praticar-livre">Revisar mesmo assim (sem mudar as datas)</button></div>`;
+    } else {
+      const ehPergunta = current.tipo === 'Pergunta';
+      card = `<div class="es-card es-flash">
+        <div class="es-row es-between"><span class="es-tag">${current.tipo}</span><span class="es-muted">${esc(etapaLabel(current.aulaId))}${praticaLivre ? ' · prática livre' : ''}</span></div>
+        <p class="es-front">${esc(ehPergunta ? current.frente : `O que significa "${current.frente}"?`)}</p>
+        ${revealed ? `
+          ${minhaExplicacao.trim() ? `<div class="es-mine"><b>Sua explicação</b><span>${esc(minhaExplicacao)}</span></div>` : ''}
+          <div class="es-back"><b>Resposta</b><span>${esc(current.verso)}</span></div>
+          <p class="es-muted">Compare: o que faltou ou sobrou na sua explicação? Depois, avalie com honestidade.</p>
+          <div class="es-grade"><button class="es-btn es-bad" data-es="g" data-v="errei">Errei</button><button class="es-btn es-good" data-es="g" data-v="acertei">Acertei</button><button class="es-btn es-easy" data-es="g" data-v="facil">Fácil</button></div>`
+        : `<label class="es-label">Explique com suas palavras antes de virar (o porquê, com um exemplo)
+            <textarea class="es-input" rows="3" data-es="explic" placeholder="Escreva aqui ou responda em voz alta...">${esc(minhaExplicacao)}</textarea></label>
+          <button class="es-btn es-primary es-full" data-es="revelar">Mostrar resposta</button>`}
+      </div>`;
+    }
+    return `<div class="es-card"><div class="es-row es-between"><h2 class="es-h2">Prática de recuperação</h2><span class="es-muted">${queue.length + (current ? 1 : 0)} na fila</span></div>
+      <select class="es-input" data-es="filtro" aria-label="O que revisar">${filtroOptions()}</select>
+      <div class="es-stats"><div><b>${cards.length}</b><span>Cartões</span></div><div><b>${vistos}</b><span>Vistos</span></div><div><b>${firmes}</b><span>Firmes</span></div><div><b>${hoje}</b><span>Para hoje</span></div></div>
+      <p class="es-muted">Responder sem consultar, corrigir e retestar em datas distintas. Os cartões vêm misturados entre etapas.</p></div>${card}`;
+  }
+
+  // ---------------------------------------------------------------- PRATICAR
+  let P = null;
+  function iniciarPratica(id, soErros) {
+    let itens;
+    if (id === 'misto') itens = shuffle(Object.entries(D.praticas).flatMap(([e, qs]) => qs.map(q => Object.assign({ e }, q)))).slice(0, 10);
+    else itens = shuffle(D.praticas[id].map(q => Object.assign({ e: id }, q)));
+    if (soErros) itens = soErros;
+    itens = itens.map(q => { const ordem = shuffle(q.ops.map((t, k) => k)); return Object.assign({}, q, { ordem }); });
+    P = { id, titulo: id === 'misto' ? 'Treino misturado' : `${etapaLabel(id)} — ${etapaById(id).titulo}`, itens, i: 0, escolha: null, acertos: 0, erros: [] };
+  }
+  function viewPraticar() {
+    if (P && P.i < P.itens.length) {
+      const q = P.itens[P.i], respondeu = P.escolha !== null;
+      const ops = q.ordem.map(k => {
+        let cls = 'es-opt';
+        if (respondeu) cls += k === q.c ? ' certa' : k === P.escolha ? ' errada' : ' apagada';
+        return `<button class="${cls}" data-es="op" data-v="${k}" ${respondeu ? 'disabled' : ''}>${esc(q.ops[k])}</button>`;
+      }).join('');
+      return `<div class="es-card"><div class="es-row es-between"><span class="es-tag">${esc(etapaLabel(q.e))}</span><span class="es-muted">Questão ${P.i + 1} de ${P.itens.length}</span></div>
+        <div class="es-prog"><i style="width:${Math.round(P.i / P.itens.length * 100)}%"></i></div>
+        <p class="es-front">${esc(q.q)}</p><div class="es-opts">${ops}</div>
+        ${respondeu ? `<div class="${P.escolha === q.c ? 'es-back' : 'es-mine es-wrong'}"><b>${P.escolha === q.c ? 'Certo!' : 'Não foi dessa vez.'}</b><span>${esc(q.exp)}</span></div>
+          <button class="es-btn es-primary es-full" data-es="proxima">${P.i + 1 < P.itens.length ? 'Próxima' : 'Ver resultado'}</button>`
+        : '<p class="es-muted">Pense no porquê antes de tocar numa alternativa.</p>'}
+        <button class="es-btn es-ghost es-sm" data-es="sair-pratica">Sair da lição</button></div>`;
+    }
+    if (P) {
+      const pct = Math.round(P.acertos / P.itens.length * 100), [nome, cls] = faixa(pct);
+      return `<div class="es-card es-center"><p class="es-muted">${esc(P.titulo)}</p><p class="es-score">${pct}%</p>
+        <span class="es-badge ${cls}">${nome}</span><p class="es-muted">${P.acertos} de ${P.itens.length} corretas. O percentual de acertos não é nível de domínio: registre D0–D5 na unidade, com evidência de tarefa inédita.</p></div>
+        ${P.erros.length ? `<div class="es-card"><h2 class="es-h2">Para rever (${P.erros.length})</h2><ul class="es-list">${P.erros.map(q => `<li class="es-term"><b>${esc(q.q)}</b><span>Resposta: ${esc(q.ops[q.c])}</span><small>${esc(q.exp)}</small></li>`).join('')}</ul>
+          <button class="es-btn es-primary es-full" data-es="refazer-erros">Refazer só as que errei</button></div>` : ''}
+        <button class="es-btn es-ghost es-full" data-es="sair-pratica">Voltar às lições</button>`;
+    }
+    const linha = (id, titulo, sub, n) => {
+      const r = S.pratica[id];
+      const badge = r ? (() => { const [nome, cls] = faixa(r.best); return `<span class="es-badge ${cls}">${nome} · melhor ${r.best}%</span>`; })() : '<span class="es-badge">Ainda não feita</span>';
+      return `<div class="es-card"><div class="es-row es-between"><span class="es-tag">${esc(sub)}</span><span class="es-muted">${n} questões</span></div>
+        <h3 class="es-h3">${esc(titulo)}</h3><div class="es-row">${badge}${r ? `<span class="es-muted">última: ${r.last}% em ${fmtDate(r.date)}</span>` : ''}</div>
+        <button class="es-btn es-primary es-full" data-es="pratica" data-v="${esc(id)}">${r ? 'Treinar de novo' : 'Começar'}</button></div>`;
+    };
+    const total = Object.values(D.praticas).reduce((n, qs) => n + qs.length, 0);
+    return `<div class="es-card"><h2 class="es-h2">Prática orientada</h2><p class="es-muted">Exercícios de aplicação: situações novas, não decoreba. Cada resposta traz a explicação. O resultado mostra acertos, não domínio.</p></div>
+      ${total ? linha('misto', 'Treino misturado (todas as etapas)', 'Intercalado', Math.min(10, total)) : ''}
+      ${D.aulas.filter(a => D.praticas[a.id]).map(a => linha(a.id, a.titulo, `${a.aula} · ${a.etapa}`, D.praticas[a.id].length)).join('')}
+      <p class="es-muted es-center">${total} exercícios no total. Novas lições entram com cada unidade recebida.</p>`;
+  }
+  function responder(k) {
+    const q = P.itens[P.i]; if (P.escolha !== null) return;
+    P.escolha = k; if (k === q.c) P.acertos++; else P.erros.push(q);
+    render();
+  }
+  function proxima() {
+    P.i++; P.escolha = null;
+    if (P.i >= P.itens.length && !P.soErros) {
+      const pct = Math.round(P.acertos / P.itens.length * 100), r = S.pratica[P.id] || { best: 0 };
+      S.pratica[P.id] = { best: Math.max(r.best || 0, pct), last: pct, date: today() }; save();
+    }
+    render(); window.scrollTo(0, 0);
+  }
+
+  // ---------------------------------------------------------------- AULAS
+  const materiais = () => D.materiais.map(m => Object.assign({ meu: false }, m)).concat(S.meusMateriais.map(m => Object.assign({ meu: true, etapas: [] }, m)));
+  function matLink(m) {
+    return m.url ? `<a class="es-btn es-primary es-sm" href="${esc(m.url)}" target="_blank" rel="noopener">${m.busca ? 'Buscar' : 'Abrir'}</a>`
+      : `<a class="es-btn es-ghost es-sm" href="https://scholar.google.com/scholar?q=${encodeURIComponent((m.autor || '') + ' ' + m.titulo)}" target="_blank" rel="noopener">Procurar</a>`;
+  }
+  function viewAulas() {
+    const aulas = D.aulas.slice().reverse().map(a => {
+      const termos = D.glossario.filter(g => g.e === a.id).map(g => g.t);
+      const mapa = S.mapas[a.id] || [];
+      const mats = D.materiais.filter(m => (m.etapas || []).includes(a.id));
+      const opts = termos.map(t => `<option>${esc(t)}</option>`).join('');
+      return `<div class="es-card">
+      <div class="es-row es-between"><span class="es-tag">${esc(a.aula)} · ${esc(a.etapa)}</span><span class="es-muted">${esc(a.area)}</span></div>
+      <h3 class="es-h3">${esc(a.titulo)}</h3>
+      ${a.legado ? '<p class="es-muted">Registro anterior ao Currículo Progressivo. A equivalência com um código de unidade (M01) ainda não foi confirmada.</p>' : `<button class="es-link" data-es="abrir-un" data-v="${esc(a.unidade)}">Abrir a unidade ${esc(a.unidade)}</button>`}
+      ${a.ideia ? `<p class="es-text">${esc(a.ideia)}</p>` : ''}
+      ${a.mapa ? `<details class="es-details"><summary>Mapa conceitual da etapa</summary><a href="${esc(a.mapa)}" target="_blank" rel="noopener"><img class="es-mapa" src="${esc(a.mapa)}" alt="Mapa conceitual: ${esc(a.titulo)}" loading="lazy"></a><p class="es-muted es-center">Toque para ver em tamanho cheio.</p></details>` : ''}
+      ${a.pontos.length ? `<details class="es-details"><summary>Pontos principais (${a.pontos.length})</summary><ul>${a.pontos.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
+      ${mats.length ? `<details class="es-details"><summary>Materiais desta etapa (${mats.length})</summary>
+        <div class="es-mini">${mats.map(m => `<div class="es-mrow"><div><b>${esc(m.titulo)}</b><small>${esc(m.tipo || m.natureza || '')}${m.idioma ? ' · ' + esc(m.idioma) : ''}${m.gratis === true ? ' · grátis' : m.gratis === false ? ' · pago' : ''}</small></div>${matLink(m)}</div>`).join('')}</div></details>` : ''}
+      ${termos.length > 1 ? `<details class="es-details" ${mapa.length ? 'open' : ''}><summary>Meu mapa conceitual (${mapa.length} ligações)</summary>
+        <p class="es-muted">Ligue dois conceitos e escreva a relação. Montar o próprio mapa fixa mais do que olhar um pronto.</p>
+        ${mapa.length ? `<ul class="es-links">${mapa.map((l, i) => `<li><span><b>${esc(l.a)}</b> → <i>${esc(l.r)}</i> → <b>${esc(l.b)}</b></span><button class="es-x" data-es="del-lig" data-id="${esc(a.id)}" data-v="${i}" aria-label="Apagar ligação">✕</button></li>`).join('')}</ul>` : ''}
+        <div class="es-mapform"><select class="es-input" id="ma-${esc(a.id)}" aria-label="Conceito A">${opts}</select>
+          <input class="es-input" id="mr-${esc(a.id)}" placeholder="relação (ex.: é corrigida por)" aria-label="Relação">
+          <select class="es-input" id="mb-${esc(a.id)}" aria-label="Conceito B">${opts}</select>
+          <button class="es-btn es-ghost es-full" data-es="add-lig" data-id="${esc(a.id)}">Adicionar ligação</button></div></details>` : ''}
+      <div class="es-row">${a.perguntas.length ? `<button class="es-btn es-ghost" data-es="revisar-etapa" data-v="${esc(a.id)}">Revisar</button>` : ''}${D.praticas[a.id] ? `<button class="es-btn es-ghost" data-es="pratica" data-v="${esc(a.id)}">Praticar</button>` : ''}</div>
+    </div>`;
+    }).join('');
+    const termos = D.glossario.map(g => `<li class="es-term" data-busca="${esc((g.t + ' ' + g.d).toLowerCase())}"><b>${esc(g.t)}</b><span>${esc(g.d)}</span><small>${esc(etapaLabel(g.e))}</small></li>`).join('');
+    return `<div class="es-card"><h2 class="es-h2">Aulas</h2>
+        <p class="es-muted">${D.aulas.length} etapas registradas${D.atualizado ? ` · conteúdo atualizado em ${fmtDate(D.atualizado)}` : ''}</p>
+        <a class="es-btn es-primary es-full" href="${esc(D.cadernoUrl)}" target="_blank" rel="noopener">Abrir o caderno virtual</a></div>
+      ${aulas}
+      <div class="es-card"><h2 class="es-h2">Glossário (${D.glossario.length} termos)</h2>
+        <input class="es-input" type="search" data-es="busca" placeholder="Procurar termo ou palavra..." aria-label="Procurar no glossário">
+        <ul class="es-terms">${termos}</ul><p class="es-muted es-none" hidden>Nenhum termo encontrado.</p></div>`;
+  }
+
+  // ---------------------------------------------------------------- MATERIAIS (biblioteca)
+  function viewMateriais() {
+    const todos = materiais();
+    const lista = todos.filter(m => S.matFiltro === 'all' || m.tipo === S.matFiltro || (S.matFiltro === 'Texto' && m.tipo === 'Enciclopédia'));
+    const chips = [['all', 'Todos']].concat(['Vídeo', 'Texto', 'Artigo', 'Livro'].map(t => [t, t === 'Texto' ? 'Textos' : t + 's'])).map(([v, l]) => {
+      const n = v === 'all' ? todos.length : todos.filter(m => m.tipo === v || (v === 'Texto' && m.tipo === 'Enciclopédia')).length;
+      return `<button class="es-chip ${S.matFiltro === v ? 'on' : ''}" data-es="matfiltro" data-v="${esc(v)}">${esc(l)} (${n})</button>`;
+    }).join('');
+    const itens = lista.map(m => {
+      const st = S.mat[m.id]?.status || 'Quero ver', notas = S.mat[m.id]?.notas || '';
+      return `<div class="es-card">
+        <div class="es-row es-between"><span class="es-tag">${esc(m.tipo || 'Referência')}</span><span class="es-muted">${m.meu ? 'Adicionado por você' : esc((m.etapas || []).map(etapaLabel).join(' · '))}</span></div>
+        <h3 class="es-h3">${esc(m.titulo)}</h3><p class="es-muted">${esc(m.autor || '')}${m.ano ? ' · ' + esc(m.ano) : ''}${m.idioma ? ' · ' + esc(m.idioma) : ''}${m.meu ? '' : m.gratis === true ? ' · acesso livre' : m.gratis === false ? ' · pago' : ''}</p>
+        ${m.natureza || m.verificacao ? `<p class="es-muted">${m.natureza ? esc(m.natureza) : ''}${m.natureza && m.verificacao ? ' · ' : ''}${m.verificacao ? `${esc(m.verificacao)} — ${esc(VERIF[m.verificacao] || '')}` : ''}${m.extensao ? ` · leitura: ${esc(m.extensao)}` : ''}</p>` : ''}
+        ${m.porque ? `<p class="es-text">${esc(m.porque)}</p>` : ''}
+        <div class="es-row">${matLink(m)}${m.meu ? `<button class="es-btn es-ghost es-sm es-danger" data-es="del-mat" data-id="${esc(m.id)}">Excluir</button>` : ''}</div>
+        <details class="es-details"><summary>Status e anotações · ${esc(st)}</summary>
+          <label class="es-label">Status<select class="es-input" data-es="status" data-id="${esc(m.id)}">${STATUS.map(s => `<option ${s === st ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+          <label class="es-label">Minhas anotações (ficam só neste aparelho)<textarea class="es-input" rows="3" data-es="notas" data-id="${esc(m.id)}" placeholder="Ideias, citações curtas, páginas...">${esc(notas)}</textarea></label></details>
+      </div>`;
+    }).join('') || '<div class="es-card es-center"><p class="es-muted">Nenhum material deste tipo.</p></div>';
+    return `<div class="es-card"><h2 class="es-h2">Biblioteca</h2><p class="es-muted">Vídeo-aulas, textos, artigos e livros sobre o que você está estudando. Separe material acadêmico, divulgação e ficção; uma obra artística contextualiza, mas não é evidência científica.</p><div class="es-chips">${chips}</div></div>
+      ${itens}
+      <div class="es-card"><h2 class="es-h2">Adicionar material seu</h2>
+        <input class="es-input" id="nm-titulo" placeholder="Título" aria-label="Título">
+        <input class="es-input" id="nm-autor" placeholder="Autor ou canal" aria-label="Autor">
+        <input class="es-input" id="nm-url" placeholder="Link (opcional)" inputmode="url" aria-label="Link">
+        <select class="es-input" id="nm-tipo" aria-label="Tipo">${TIPOS.map(t => `<option>${t}</option>`).join('')}</select>
+        <button class="es-btn es-primary es-full" data-es="add-mat">Adicionar</button></div>
+      ${viewBackup()}`;
+  }
+  const viewBackup = () => `<div class="es-card"><h2 class="es-h2">Backup da Universidade</h2><p class="es-muted">Guarda registros de domínio, revisões, cartões, resultados, mapas, status e anotações num arquivo. O progresso de Idiomas tem backup próprio na área Idiomas.</p>
+    <div class="es-row"><button class="es-btn es-ghost" data-es="backup">Salvar backup</button><button class="es-btn es-ghost" data-es="restaurar">Restaurar backup</button></div></div>`;
+
+  // ---------------------------------------------------------------- IDIOMAS: cartões extras na aba Aulas de Idiomas
+  function minutosSemana(lang) {
+    const w = S.vertentes[lang]; return w && w.semana === weekStart() ? w.min : { input: 0, output: 0, lingua: 0, fluencia: 0 };
+  }
+  function viewIdiomasExtra() {
+    const lang = (T.state && T.state.targetLang) || 'en', nomeL = lang === 'zh' ? 'mandarim' : 'inglês';
+    const min = minutosSemana(lang), alvo = Math.round(META_SEMANA[lang] / 4), total = Object.values(min).reduce((a, b) => a + b, 0);
+    const linhas = VERTENTES.map(([k, nome, desc]) => {
+      const v = min[k] || 0, pct = Math.min(100, Math.round(v / alvo * 100));
+      return `<div class="es-vt"><div class="es-row es-between"><b>${nome}</b><span class="es-muted">${v} / ${alvo} min</span></div><small>${desc}</small>
+        <div class="es-prog"><i style="width:${pct}%"></i></div>
+        <div class="es-row">${[5, 10, 15].map(n => `<button class="es-btn es-ghost es-sm" data-esi="add-min" data-k="${k}" data-v="${n}">+${n}</button>`).join('')}${v ? `<button class="es-btn es-ghost es-sm" data-esi="add-min" data-k="${k}" data-v="-5">−5</button>` : ''}</div></div>`;
+    }).join('');
+    const ext = (D.extensivo[lang] || []).map(r => `<div class="es-mrow"><div><b>${esc(r.titulo)}</b><small>${esc(r.nota)}</small></div><a class="es-btn es-primary es-sm" href="${esc(r.url)}" target="_blank" rel="noopener">Abrir</a></div>`).join('');
+    const rad = lang === 'zh' && D.radicais.length ? `<div class="es-card"><h2 class="es-h2">Famílias de radicais</h2>
+        <p class="es-muted">Caracteres do seu vocabulário que repetem a mesma parte. Estudar juntos os que compartilham o radical ajuda quem está começando.</p>
+        ${D.radicais.map(r => `<div class="es-rad"><div class="es-radh"><span class="hanzi-font">${r.radical}</span><small>${esc(r.nome)}</small></div>
+          <div class="es-radc">${r.chars.map(([c, py, ex]) => `<div><span class="hanzi-font">${c}</span><small>${py}</small><small>${esc(ex)}</small></div>`).join('')}</div></div>`).join('')}
+        <label class="es-check"><input type="checkbox" data-esi="voz" ${S.vozVariada ? 'checked' : ''}> Variar as vozes no áudio em mandarim (treino de tons)</label>
+        <p class="es-muted">Ouvir várias vozes ajuda a maioria a reconhecer os tons. Usa as vozes do aparelho, a voz online e pequenas mudanças de altura. Se ficar mais difícil para você, desligue.</p></div>` : '';
+    return `<div id="es-idiomas" class="space-y-4">
+      <div class="es-card"><p class="es-muted">Português é a língua principal; inglês e mandarim avançam de forma adaptativa, integrados ao assunto estudado. XP e sequência de dias medem prática de idioma, não domínio acadêmico.</p></div>
+      <div class="es-card"><div class="es-row es-between"><h2 class="es-h2">Equilíbrio da semana · ${nomeL}</h2><span class="es-muted">${total} / ${META_SEMANA[lang]} min</span></div>
+        <p class="es-muted">As 4 vertentes (Paul Nation) devem ter tempo parecido. Anote os minutos de tudo o que fizer, no app ou fora dele.</p>${linhas}</div>
+      ${ext ? `<div class="es-card"><h2 class="es-h2">Leitura e áudio extensivo</h2><p class="es-muted">Muito material fácil, quase tudo compreensível, por prazer. Conta como "Ouvir e ler".</p><div class="es-mini">${ext}</div></div>` : ''}
+      ${rad}</div>`;
+  }
+  function injetarIdiomas() {
+    if (S.mode !== 'idiomas' || !T.state || T.state.activeTab !== 'lessons') return;
+    const main = document.getElementById('main-content');
+    if (document.getElementById('es-idiomas')) return;
+    main.insertAdjacentHTML('afterbegin', viewIdiomasExtra());
+  }
+  function refazerIdiomas() { const el = document.getElementById('es-idiomas'); if (el) el.remove(); injetarIdiomas(); }
+
+  // ---------------------------------------------------------------- moldura
+  function toast(msg) {
+    const t = document.getElementById('toast'); if (!t) return;
+    document.getElementById('toast-msg').textContent = msg;
+    t.classList.remove('opacity-0'); t.classList.add('opacity-100');
+    clearTimeout(toast._t); toast._t = setTimeout(() => { t.classList.add('opacity-0'); t.classList.remove('opacity-100'); }, 2200);
+  }
+  function applyMode() {
+    const est = S.mode === 'estudos';
+    const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+    show('lang-controls', !est); show('lesson-row', !est); show('lang-nav', !est); show('es-nav', est);
+    const sub = document.getElementById('app-sub'); if (sub) sub.textContent = est ? 'Currículo · MAPII' : 'PT → EN → 中文';
+    const tit = document.getElementById('app-title'); if (tit) tit.textContent = est ? 'Universidade Pessoal' : 'Universidade';
+    document.querySelectorAll('#mode-switch [data-mode]').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('#es-nav [data-es-tab]').forEach(b => { b.className = b.dataset.esTab === S.tab ? NAV_ON : NAV_OFF; });
+  }
+  function render() {
+    applyMode();
+    if (S.mode !== 'estudos') return;
+    const main = document.getElementById('main-content');
+    try {
+      main.innerHTML = S.tab === 'praticar' ? viewPraticar() : S.tab === 'aulas' ? viewAulas() : S.tab === 'materiais' ? viewMateriais() : S.tab === 'revisar' ? viewRevisar() : viewCurriculo();
+    } catch (err) {
+      main.innerHTML = '<div class="es-card">Algo deu errado nesta tela. Troque de aba ou recarregue a página. Seus registros estão salvos.</div>';
+      if (window.console) console.error(err);
+    }
+  }
+  function setMode(m) {
+    if (S.mode === m) return;
+    S.mode = m; save();
+    if (m === 'idiomas') { applyMode(); if (T.renderMain) T.renderMain(); injetarIdiomas(); }
+    else { if (S.tab === 'revisar') buildQueue(); render(); }
+    window.scrollTo(0, 0);
+  }
+  function irPara(tab) { S.tab = tab; save(); praticaLivre = false; if (tab === 'revisar') buildQueue(); render(); window.scrollTo(0, 0); }
+
+  // ---------------------------------------------------------------- eventos
+  document.querySelectorAll('#mode-switch [data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('#es-nav [data-es-tab]').forEach(b => b.addEventListener('click', () => { if (b.dataset.esTab === 'curriculo' && S.tab === 'curriculo') S.unAberta = ''; irPara(b.dataset.esTab); }));
+  const main = document.getElementById('main-content');
+  new MutationObserver(() => injetarIdiomas()).observe(main, { childList: true });
+  main.addEventListener('click', e => {
+    const ei = e.target.closest('[data-esi]');
+    if (ei && ei.dataset.esi === 'add-min') {
+      const lang = T.state.targetLang, k = ei.dataset.k, n = parseInt(ei.dataset.v, 10);
+      const min = Object.assign({ input: 0, output: 0, lingua: 0, fluencia: 0 }, minutosSemana(lang));
+      min[k] = Math.max(0, (min[k] || 0) + n); S.vertentes[lang] = { semana: weekStart(), min }; save(); refazerIdiomas(); return;
+    }
+    if (S.mode !== 'estudos') return;
+    const el = e.target.closest('[data-es]'); if (!el) return;
+    const a = el.dataset.es, id = el.dataset.id, cod = S.unAberta;
+    if (a === 'mod') { S.modAberto = S.modAberto === el.dataset.v ? '' : el.dataset.v; save(); render(); }
+    else if (a === 'abrir-un') { S.unAberta = el.dataset.v; S.tab = 'curriculo'; save(); render(); window.scrollTo(0, 0); }
+    else if (a === 'fechar-un') { S.unAberta = ''; save(); render(); window.scrollTo(0, 0); }
+    else if (a === 'ir-aulas') irPara('aulas');
+    else if (a === 'avaliar') {
+      const g = k => document.getElementById(`av-${k}-${id}`);
+      const data = g('d').value;
+      if (!validIso(data) || data > today()) { toast('Informe a data real da avaliação (não futura).'); return; }
+      const r = reg(cod); (r.aval[id] = r.aval[id] || []).push({ data, nivel: g('n').value, modalidade: g('m').value, evidencia: g('e').value.trim(), erroCritico: g('c').checked, registradoEm: new Date().toISOString() });
+      r.aval[id].sort((x, y) => x.data.localeCompare(y.data)); save(); render(); toast('Avaliação registrada.');
+    }
+    else if (a === 'concluir') {
+      const data = document.getElementById('cc-d').value;
+      if (!validIso(data) || data > today()) { toast('Informe a data real da conclusão (não futura).'); return; }
+      if (situacao(cod)[0] !== 'Meta alcançada' && !confirm('Nem todos os objetivos essenciais estão registrados na meta, sem erro crítico. Registrar a conclusão mesmo assim?')) return;
+      const r = reg(cod); r.conclusao = { data }; r.passo = 0; r.proxima = addDias(data, INTERVALOS[0]); save(); render(); toast(`Conclusão registrada. Primeira revisão em ${fmtDate(r.proxima)}.`);
+    }
+    else if (a === 'revisao') {
+      const data = document.getElementById('rv-d').value, nota = document.getElementById('rv-n').value.trim();
+      if (!validIso(data) || data > today()) { toast('Informe a data real da revisão (não futura).'); return; }
+      const r = reg(cod), ok = el.dataset.v === 'retida';
+      r.revisoes.push({ data, resultado: ok ? 'retida' : 'falha', nota, etapa: r.passo });
+      if (ok) { r.passo++; r.proxima = r.passo < INTERVALOS.length ? addDias(data, INTERVALOS[r.passo]) : ''; }
+      else r.proxima = addDias(data, 1); // feedback, nova prática e novo teste
+      save(); render(); toast(ok ? (r.proxima ? `Retida. Próxima revisão em ${fmtDate(r.proxima)}.` : 'Retida. Ciclo proposto de revisões cumprido.') : 'Registrado. Reveja o conteúdo, pratique e teste de novo amanhã.');
+    }
+    else if (a === 'revelar') { const ta = main.querySelector('[data-es="explic"]'); minhaExplicacao = ta ? ta.value : ''; revealed = true; render(); }
+    else if (a === 'g') grade(el.dataset.v);
+    else if (a === 'praticar-livre') { praticaLivre = true; queue = intercalar(filtered()); current = queue.shift() || null; revealed = false; render(); toast('Prática livre: as datas de revisão não mudam.'); }
+    else if (a === 'revisar-etapa') { S.filtro = el.dataset.v; save(); irPara('revisar'); }
+    else if (a === 'pratica') { iniciarPratica(el.dataset.v); S.tab = 'praticar'; save(); render(); window.scrollTo(0, 0); }
+    else if (a === 'op') responder(parseInt(el.dataset.v, 10));
+    else if (a === 'proxima') proxima();
+    else if (a === 'refazer-erros') { const erros = P.erros.map(q => { const c = Object.assign({}, q); delete c.ordem; return c; }); const id0 = P.id; iniciarPratica(id0, erros); P.soErros = true; P.titulo += ' · só os erros'; render(); window.scrollTo(0, 0); }
+    else if (a === 'sair-pratica') { P = null; render(); window.scrollTo(0, 0); }
+    else if (a === 'add-lig') {
+      const A = document.getElementById('ma-' + id).value, R = document.getElementById('mr-' + id).value.trim(), B = document.getElementById('mb-' + id).value;
+      if (!R) { toast('Escreva a relação entre os conceitos.'); return; }
+      if (A === B) { toast('Escolha dois conceitos diferentes.'); return; }
+      (S.mapas[id] = S.mapas[id] || []).push({ a: A, r: R, b: B }); save(); render(); toast('Ligação adicionada.');
+    }
+    else if (a === 'del-lig') { S.mapas[id].splice(parseInt(el.dataset.v, 10), 1); save(); render(); }
+    else if (a === 'matfiltro') { S.matFiltro = el.dataset.v; save(); render(); }
+    else if (a === 'add-mat') {
+      const g = k => document.getElementById(k).value.trim();
+      if (!g('nm-titulo')) { toast('Escreva pelo menos o título.'); return; }
+      const url = g('nm-url');
+      if (url && !/^https?:\/\//i.test(url)) { toast('O link precisa começar com http:// ou https://'); return; }
+      S.meusMateriais.push({ id: 'meu-' + Date.now(), titulo: g('nm-titulo'), autor: g('nm-autor'), url, tipo: g('nm-tipo'), idioma: '' });
+      save(); render(); toast('Material adicionado.');
+    }
+    else if (a === 'del-mat') { if (confirm('Excluir este material?')) { S.meusMateriais = S.meusMateriais.filter(m => m.id !== id); delete S.mat[id]; save(); render(); } }
+    else if (a === 'backup') {
+      const blob = new Blob([JSON.stringify(Object.assign({ app: 'universidade-pessoal', exportadoEm: new Date().toISOString() }, S), null, 2)], { type: 'application/json' });
+      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `universidade-backup-${today()}.json`; link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+    else if (a === 'restaurar') {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
+      inp.onchange = () => { const f = inp.files[0]; if (!f) return; f.text().then(txt => {
+        try { const data = JSON.parse(txt); if (!data || typeof data !== 'object' || !('srs' in data)) throw 0;
+          if (!confirm('Substituir os registros da Universidade neste aparelho pelo backup?')) return;
+          Object.assign(S, data, { mode: 'estudos' }); if (!S.un) S.un = {}; save(); window.__esVozVariada = !!S.vozVariada; buildQueue(); render(); toast('Backup restaurado.');
+        } catch (err) { toast('Arquivo de backup inválido.'); } }); };
+      inp.click();
+    }
+  });
+  main.addEventListener('change', e => {
+    const ei = e.target.closest('[data-esi="voz"]');
+    if (ei) { S.vozVariada = ei.checked; window.__esVozVariada = S.vozVariada; save(); toast(S.vozVariada ? 'Vozes variadas ligadas.' : 'Vozes variadas desligadas.'); return; }
+    if (S.mode !== 'estudos') return;
+    const el = e.target.closest('[data-es]'); if (!el) return;
+    if (el.dataset.es === 'filtro') { S.filtro = el.value; praticaLivre = false; save(); buildQueue(); render(); }
+    else if (el.dataset.es === 'status') { const id = el.dataset.id; S.mat[id] = Object.assign({}, S.mat[id], { status: el.value }); save(); render(); }
+  });
+  main.addEventListener('input', e => {
+    if (S.mode !== 'estudos') return;
+    const el = e.target.closest('[data-es]'); if (!el) return;
+    if (el.dataset.es === 'notas') { const id = el.dataset.id; S.mat[id] = Object.assign({}, S.mat[id], { notas: el.value }); save(); }
+    else if (el.dataset.es === 'explic') minhaExplicacao = el.value;
+    else if (el.dataset.es === 'busca') {
+      const q = el.value.trim().toLowerCase(); let n = 0;
+      main.querySelectorAll('.es-term').forEach(li => { const ok = !q || li.dataset.busca.includes(q); li.hidden = !ok; if (ok) n++; });
+      const none = main.querySelector('.es-none'); if (none) none.hidden = n > 0;
+    }
+  });
+
+  if (S.mode === 'estudos' && S.tab === 'revisar') buildQueue();
+  save();
+  render(); injetarIdiomas();
+  window.__universidade = { S, D, C, UNIDADES, allCards, situacao, buildQueue, grade: g => grade(g) };
+})();

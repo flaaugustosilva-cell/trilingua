@@ -1,7 +1,7 @@
 {
-  "name": "TriLingua — Português → Inglês → Mandarim",
-  "short_name": "TriLingua",
-  "description": "Revisão espaçada, escuta, fala, escrita e tons do mandarim.",
+  "name": "Universidade Pessoal",
+  "short_name": "Universidade",
+  "description": "Currículo progressivo, domínio, revisões e idiomas (inglês e mandarim).",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
