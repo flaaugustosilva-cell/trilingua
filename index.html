@@ -151,6 +151,15 @@
     .es-link { color: #4338ca; font-weight: 700; font-size: 14px; text-align: left; text-decoration: underline; text-underline-offset: 2px; min-height: 32px; }
     .es-grade2 { grid-template-columns: repeat(2, 1fr); }
     #app-title { white-space: nowrap; letter-spacing: -0.015em; }
+    .es-sug { border-style: dashed; border-color: #c7d2fe; }
+    .es-sug-box { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #334155; background: #f8fafc; border: 1px dashed #c7d2fe; border-radius: 12px; padding: 10px; }
+    .es-sug-box b { font-size: 12px; color: #4338ca; }
+    .es-chip.es-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .es-chip.es-falta { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .es-next { color: #334155; }
+    .es-plain { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #334155; line-height: 1.45; padding-left: 18px; list-style: disc; }
+    .es-nowrap { flex-wrap: nowrap; }
+    .es-mini-sel { width: auto; min-width: 120px; font-size: 13px; padding: 6px 8px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center bg-slate-100">
@@ -228,7 +237,9 @@
   <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
 
   <script src="dados/curriculo.js?v=4668b46d3d"></script>
+  <script src="dados/documentos.js?v=670a9ad025"></script>
   <script src="dados/aulas-anteriores.js?v=e40c2b7e91"></script>
+  <script src="dados/aula-001.js?v=61b849add9"></script>
   <script src="dados/unidades/_registro.js?v=843c065572"></script>
   <script>
   (function () {
@@ -1748,7 +1759,7 @@
     window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state, renderMain, hydrateIcons };
   })();
   </script>
-  <script src="app/universidade.js?v=7a509de183"></script>
+  <script src="app/universidade.js?v=ad3e7cb5b1"></script>
   <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>
 </body>
 </html>
