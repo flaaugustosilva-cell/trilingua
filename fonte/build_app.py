@@ -128,7 +128,7 @@ css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fo
 rep('  </style>\n</head>', css + '  </style>\n</head>')
 
 unidades = sorted(p for p in (root / 'dados' / 'unidades').glob('*.js') if re.fullmatch(r'M\d\d\.U\d\d\.js', p.name))
-antes = (script('dados/curriculo.js') + script('dados/aulas-anteriores.js') + script('dados/unidades/_registro.js')
+antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/aulas-anteriores.js') + script('dados/aula-001.js') + script('dados/unidades/_registro.js')
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
@@ -139,7 +139,7 @@ rep('  </script>\n</body>',
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
 assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-          './dados/curriculo.js', './dados/aulas-anteriores.js', './dados/unidades/_registro.js', './app/universidade.js'] \
+          './dados/curriculo.js', './dados/documentos.js', './dados/aulas-anteriores.js', './dados/aula-001.js', './dados/unidades/_registro.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')
 sw = re.sub(r"const ASSETS = \[.*?\];", 'const ASSETS = ' + json.dumps(assets) + ';', sw, flags=re.S)

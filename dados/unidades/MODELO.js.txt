@@ -1,4 +1,6 @@
-// MODELO de arquivo de unidade. Copie para dados/unidades/M01.U01.js (código exato do currículo)
+// MODELO de arquivo de unidade.
+// Modelo mínimo (o app mostra o que falta): objetivos, explicação, prática, avaliação, fontes e relação com outras unidades.
+// Trechos que não vêm da aula devem dizer "(sugestão do Claude)". Copie para dados/unidades/M01.U01.js (código exato do currículo)
 // e preencha só com o conteúdo efetivamente estudado e auditado. Campos vazios podem ser omitidos.
 // Depois rode:  python3 fonte/build_app.py
 UP.registrarUnidade({
@@ -8,6 +10,8 @@ UP.registrarUnidade({
   atualizado: 'AAAA-MM-DD',          // data da última correção
   metaDominio: 'D3',                 // meta definida ANTES da avaliação (D3 = referência das unidades introdutórias)
   retomada: '',                      // ponto exato de retomada (registro de continuidade)
+
+  explicacao: '',                    // síntese auditada da unidade (o detalhe fica no caderno)
 
   objetivos: [                       // objetivos da unidade; o domínio (NA, D0–D5) é registrado no app, por objetivo
     { id: 'o1', texto: '...', essencial: true, meta: 'D3' }
@@ -25,6 +29,14 @@ UP.registrarUnidade({
     }
   ],
 
+  avaliacoes: [                      // tarefas de avaliação por objetivo (inéditas; critério definido antes)
+    { objetivo: 'o1', tarefa: '...', criterio: '...' }
+  ],
+
+  relacoes: [                        // relação com outras unidades do currículo
+    { codigo: 'M01.U04', tipo: 'conexão', nota: '...' }   // tipo: pré-requisito | conexão | aprofundamento
+  ],
+
   idiomas: {                         // integração com a área Idiomas (vira uma aula em Idiomas)
     vocabulario: [{ id: '1', pt: 'Argumento', en: 'Argument', zh: '论证', pinyin: 'lùn zhèng' }],
     frases: {
@@ -38,6 +50,10 @@ UP.registrarUnidade({
   referencias: [                     // biblioteca; V0 sugerida, V1 identidade verificada, V2 parcial, V3 integral, V4 análise crítica
     { titulo: '...', autor: '...', ano: '', url: '', tipo: 'Livro', idioma: 'PT',
       natureza: 'Acadêmica', verificacao: 'V1', extensao: '', porque: '' }
+  ],
+
+  contribuicoes: [                   // registro curto do fluxo entre IAs (opcional; também pode ser feito no app)
+    { data: 'AAAA-MM-DD', agente: 'GPT', contribuicao: 'Síntese do bloco', fonte: '', estado: 'Auditado', destino: 'Caderno' }
   ],
 
   questoesAbertas: ['...'],
