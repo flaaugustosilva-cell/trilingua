@@ -16,6 +16,10 @@ App de estudo da Universidade Pessoal (antigo TriLingua). Duas áreas:
 - **Pronúncia**: em cada unidade da Trilha, "Como pronunciar" mostra palavras e frases com sílaba forte, AFI e dicas
   de articulação (inglês, `dados/pronuncia.js`) ou sílaba por sílaba com tons e mudanças do 3º tom (mandarim, gerado
   do pinyin em `app/pronuncia.js`). Aparece também depois de cada resposta. É aproximação: confirme no áudio.
+- **Como escrever os caracteres** (mandarim): botão “✍️ Como escrever” em cada unidade da Trilha e atalho em Aulas. À mão:
+  traços básicos, regras da ordem dos traços com animação, cada caractere da unidade animado (radical em cor) e treino
+  com o dedo corrigido traço a traço. Pelo teclado: pinyin no Android, iPhone, Windows e Mac. Novas palavras em mandarim
+  pedem `python3 fonte/gerar_tracos.py <hanzi-writer-data/package>`.
 - **Libras**: terceiro idioma no seletor (Inglês | Mandarim | Libras). O app não descreve nem inventa sinais: cada
   palavra abre o sinal em vídeo no Spread the Sign, o estudante registra a descrição pelos parâmetros da Libras e
   pratica com autoavaliação (`app/libras.js`, dados em `up_libras_v1`).
@@ -50,6 +54,7 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `app/trilha.js`, `fonte/trilha.css` | Trilha de lições de idiomas |
 | `app/pronuncia.js`, `dados/pronuncia.js` | Guia de pronúncia |
 | `app/libras.js` | Libras |
+| `app/escrita.js`, `vendor/` | Como escrever os caracteres (ordem dos traços, treino com o dedo, teclado pinyin); ver `vendor/LEIA-ME.md` |
 | `app/revisar.js` | Cartões mistos de revisão |
 | `app/recomendacoes.js`, `dados/recomendacoes.js` | Aba Aulas (recomendações) |
 | `dados/curriculo.js` | Estrutura do Documento 01 |

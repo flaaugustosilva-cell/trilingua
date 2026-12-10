@@ -309,6 +309,31 @@
     .rc-porque { font-size: 14px; line-height: 1.45; color: #334155; } .rc-aviso { font-size: 12px; color: #9a3412; background: #fff7ed; border-radius: 10px; padding: 6px 8px; }
     .rc-link { align-self: flex-start; }
     .rc-gram { display: flex; flex-direction: column; gap: 8px; font-size: 14px; } .rc-gram small { color: #64748b; } .rc-gram span { color: #475569; font-size: 13px; }
+    /* ---------------- como escrever os caracteres */
+    .tl-guia-bts { display: flex; flex-wrap: wrap; gap: 6px; } .tl-guia-bts .tl-guia-btn { align-self: auto; }
+    .ec-abas { margin: 4px 0 2px; }
+    .ec-h { font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
+    .ec-p { font-size: 14px; line-height: 1.5; color: #334155; margin-bottom: 6px; }
+    .ec-p code, .pr-dicas code { background: #f1f5f9; border-radius: 6px; padding: 1px 5px; font-size: 13px; }
+    .ec-basicos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+    .ec-basicos > div { display: flex; flex-direction: column; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px; }
+    .ec-basicos span { font-size: 22px; color: #be123c; line-height: 1.2; } .ec-basicos b { font-size: 13px; color: #0f172a; } .ec-basicos small { font-size: 12px; color: #64748b; line-height: 1.35; }
+    .ec-quadro { width: 100%; max-width: 220px; aspect-ratio: 1 / 1; margin: 6px auto; border: 2px solid #fda4af; border-radius: 8px; background-color: #fff;
+      background-image: linear-gradient(to right, transparent calc(50% - .5px), #fecdd3 calc(50% - .5px), #fecdd3 calc(50% + .5px), transparent calc(50% + .5px)),
+        linear-gradient(to bottom, transparent calc(50% - .5px), #fecdd3 calc(50% - .5px), #fecdd3 calc(50% + .5px), transparent calc(50% + .5px));
+      touch-action: none; }
+    .ec-quadro.peq { max-width: 140px; } .ec-quadro.mini { width: 64px; max-width: 64px; margin: 0; border-width: 1px; }
+    .ec-ex { display: flex; align-items: center; gap: 10px; }
+    .ec-regras { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+    .ec-regras li { display: flex; align-items: center; gap: 8px; } .ec-regras li > div { flex: 1; display: flex; flex-direction: column; }
+    .ec-regras b { font-size: 14px; color: #0f172a; } .ec-regras small { font-size: 12px; color: #64748b; } .ec-regras small span { font-size: 16px; color: #0f172a; }
+    .ec-play { width: 36px; height: 36px; border-radius: 50%; background: #eef2ff; color: #3730a3; font-size: 14px; flex-shrink: 0; }
+    .ec-char-info { display: flex; align-items: center; gap: 12px; } .ec-grande { font-size: 40px; line-height: 1; color: #0f172a; }
+    .ec-char-info > div { display: flex; flex-direction: column; } .ec-char-info b { font-size: 16px; } .ec-char-info small { font-size: 12px; color: #64748b; }
+    .ec-status { min-height: 20px; text-align: center; font-size: 13px; font-weight: 700; color: #0f766e; }
+    .ec-bts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .ec-passos { list-style: decimal; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; color: #334155; }
+    .ec-atalho { display: flex; flex-direction: column; gap: 4px; border-color: #fecdd3; } .ec-atalho .ec-bts { justify-content: flex-start; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center bg-slate-100">
@@ -1915,12 +1940,14 @@
     window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state, renderMain, hydrateIcons, VOCAB, LESSONS, lessonById, speakText, stopAllAudio, addXP, showToast, computeSimilarity, SpeechRecognitionAPI, getActiveLesson, rateCard, getSrs, isDue, saveState, newToday, levelOf, NEW_PER_DAY };
   })();
   </script>
+  <script src="vendor/hanzi-writer.min.js?v=17b11a1e02"></script>
   <script src="dados/pronuncia.js?v=5e97e5a509"></script>
   <script src="dados/recomendacoes.js?v=ee8f685d26"></script>
   <script src="app/pronuncia.js?v=219d71a5bc"></script>
-  <script src="app/trilha.js?v=1fd3bdd70c"></script>
+  <script src="app/escrita.js?v=b1e3a3117b"></script>
+  <script src="app/trilha.js?v=467339c5e8"></script>
   <script src="app/revisar.js?v=94306e0c58"></script>
-  <script src="app/recomendacoes.js?v=424bee701b"></script>
+  <script src="app/recomendacoes.js?v=b9fc18f87e"></script>
   <script src="app/libras.js?v=948860d5dc"></script>
   <script src="app/universidade.js?v=87cc6824d5"></script>
   <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>
