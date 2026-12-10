@@ -68,6 +68,7 @@
               <button class="tl-btn" data-lb="salvar" data-v="${esc(id)}">Salvar descrição</button>
               ${r.visto ? `<p class="es-muted">Vídeo aberto em ${esc(r.visto)}.${r.ultima ? ` Última prática: ${esc(r.ultima)}.` : ''}</p>` : ''}
             </div>` : ''}</div>`; }).join('')}</div>`).join('')}
+      ${window.__recom ? `<h3 class="pr-h">Recomendações</h3>${window.__recom.blocoLista('libras', false)}` : ''}
       <details class="es-card es-details"><summary>Sobre a Libras e fontes</summary>
         <p class="es-muted">A Libras é reconhecida como meio legal de comunicação e expressão pela Lei nº 10.436/2002, regulamentada pelo Decreto nº 5.626/2005. Tem gramática própria: não é o português feito com as mãos.</p>
         <p class="es-muted"><b>Parâmetros:</b></p><ul class="pr-dicas">${PARAM.map(p => `<li><b>${p.n}</b>: ${p.d}.</li>`).join('')}</ul>

@@ -545,7 +545,7 @@
     if (S.mode !== 'idiomas' || !T.state || T.state.activeTab !== 'lessons' || (window.__libras && window.__libras.ativo())) return;
     const main = document.getElementById('main-content');
     if (document.getElementById('es-idiomas')) return;
-    main.insertAdjacentHTML('afterbegin', viewIdiomasExtra());
+    main.insertAdjacentHTML('beforeend', viewIdiomasExtra());
   }
   function refazerIdiomas() { const el = document.getElementById('es-idiomas'); if (el) el.remove(); injetarIdiomas(); }
 
@@ -559,7 +559,7 @@
   function applyMode() {
     const est = S.mode === 'estudos';
     const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
-    show('lang-controls', !est); show('lang-row', !est); show('lesson-row', !est && !(T.state && T.state.activeTab === 'trilha')); show('lang-nav', !est); show('es-nav', est);
+    show('lang-controls', !est); show('lang-row', !est); show('lesson-row', !est && !!(T.state && T.state.activeTab === 'vocab')); show('lang-nav', !est); show('es-nav', est);
     const sub = document.getElementById('app-sub'); if (sub) sub.textContent = est ? 'Currículo · MAPII' : 'EN · 中文 · Libras';
     const tit = document.getElementById('app-title'); if (tit) tit.textContent = est ? 'Universidade Pessoal' : 'Universidade';
     document.querySelectorAll('#mode-switch [data-mode]').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -604,7 +604,7 @@
     else if (a === 'abrir-un') { S.unAberta = el.dataset.v; S.tab = 'curriculo'; save(); render(); window.scrollTo(0, 0); }
     else if (a === 'fechar-un') { S.unAberta = ''; save(); render(); window.scrollTo(0, 0); }
     else if (a === 'ir-aulas') irPara('aulas');
-    else if (a === 'ir-idiomas') { if (T.state) T.state.activeLessonId = el.dataset.v; setMode('idiomas'); }
+    else if (a === 'ir-idiomas') { if (T.state) { T.state.activeLessonId = el.dataset.v; T.state.activeTab = 'trilha'; } setMode('idiomas'); }
     else if (a === 'avaliar') {
       const g = k => document.getElementById(`av-${k}-${id}`);
       const data = g('d').value;

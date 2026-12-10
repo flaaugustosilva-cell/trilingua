@@ -272,6 +272,43 @@
     .lb-conf { display: flex; flex-direction: column; gap: 8px; }
     .lb-auto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
     .tl-prog.lb i { background: #0f766e; } .tl-fim-ic.lb { background: linear-gradient(135deg, #0f766e, #0369a1); }
+    /* ---------------- fala na Trilha */
+    .tl-mic { display: flex; flex-direction: column; align-items: center; gap: 6px; align-self: center; width: 150px; padding: 18px 10px; border-radius: 28px; background: #eef2ff; border: 2px solid #c7d2fe; font-size: 40px; color: #3730a3; }
+    .tl-mic span { font-size: 14px; font-weight: 800; }
+    .tl-mic.on { background: #e11d48; border-color: #e11d48; color: #fff; animation: tlpulso 1.2s infinite; }
+    @keyframes tlpulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(225,29,72,.45); } 50% { box-shadow: 0 0 0 14px rgba(225,29,72,0); } }
+    .tl-ouvi { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px; }
+    .tl-ouvi small { color: #64748b; font-size: 12px; } .tl-ouvi b { font-size: 18px; color: #0f172a; } .tl-ouvi span { font-size: 13px; font-weight: 700; color: #4338ca; }
+    .tl-c { text-align: center; }
+    .tl-pular { width: 100%; padding: 12px; font-size: 14px; font-weight: 700; color: #64748b; text-decoration: underline; }
+    /* ---------------- Revisar (cartões mistos) */
+    .rv-topo { display: flex; flex-direction: column; } .rv-topo b { font-size: 18px; font-weight: 800; color: #0f172a; } .rv-topo small { font-size: 12px; color: #64748b; }
+    .rv-vazio { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 22px 16px; }
+    .rv-vazio h2 { font-size: 18px; font-weight: 800; color: #0f172a; }
+    .rv-ic { width: 64px; height: 64px; border-radius: 50%; background: #ccfbf1; color: #0f766e; font-size: 32px; display: flex; align-items: center; justify-content: center; }
+    .rv-modo { font-size: 12px; font-weight: 800; color: #4338ca; background: #eef2ff; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .rv-cont { font-size: 12px; color: #64748b; font-weight: 700; }
+    .rv-resp { display: flex; flex-direction: column; gap: 8px; }
+    .rv-alvo { display: flex; flex-direction: column; align-items: center; gap: 2px; } .rv-alvo > span { font-size: 30px; font-weight: 800; color: #0f172a; } .rv-alvo small { font-size: 14px; color: #64748b; }
+    .rv-q { font-weight: 800; font-size: 14px; color: #0f172a; } .rv-q small { font-weight: 500; color: #64748b; }
+    .rv-notas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .rv-nota { padding: 12px 2px; border-radius: 14px; font-weight: 800; font-size: 13px; border: 2px solid transparent; }
+    .rv-nota.n1 { background: #ffe4e6; color: #9f1239; } .rv-nota.n3 { background: #fef3c7; color: #92400e; } .rv-nota.n4 { background: #dcfce7; color: #166534; } .rv-nota.n5 { background: #dbeafe; color: #1e40af; }
+    .rv-nota.sug { border-color: #0f172a; }
+    .rv-check { font-size: 14px; font-weight: 700; text-align: center; } .rv-check.correct { color: #0f766e; } .rv-check.wrong { color: #be123c; } .rv-check.almost, .rv-check.notones { color: #b45309; }
+    /* ---------------- Aulas (recomendações) */
+    .rc-filtros { margin: 4px 0; }
+    .rc-item { display: flex; flex-direction: column; gap: 4px; }
+    .rc-cab { display: flex; align-items: center; gap: 6px; }
+    .rc-tipo { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; }
+    .rc-tipo.t-aula { background: #eef2ff; color: #3730a3; } .rc-tipo.t-texto { background: #ecfeff; color: #155e75; } .rc-tipo.t-livro { background: #fef3c7; color: #92400e; } .rc-tipo.t-filme { background: #ffe4e6; color: #9f1239; } .rc-tipo.t-serie { background: #f3e8ff; color: #6b21a8; }
+    .rc-un { font-size: 11px; font-weight: 800; color: #0f766e; }
+    .rc-marca { margin-left: auto; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid #cbd5e1; color: #475569; background: #fff; }
+    .rc-item.m-quero .rc-marca { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; } .rc-item.m-vendo .rc-marca { background: #fef3c7; border-color: #fcd34d; color: #92400e; } .rc-item.m-feito .rc-marca { background: #ccfbf1; border-color: #5eead4; color: #0f766e; }
+    .rc-tit { font-size: 16px; color: #0f172a; } .rc-orig { font-size: 13px; color: #475569; } .rc-meta { font-size: 12px; color: #64748b; }
+    .rc-porque { font-size: 14px; line-height: 1.45; color: #334155; } .rc-aviso { font-size: 12px; color: #9a3412; background: #fff7ed; border-radius: 10px; padding: 6px 8px; }
+    .rc-link { align-self: flex-start; }
+    .rc-gram { display: flex; flex-direction: column; gap: 8px; font-size: 14px; } .rc-gram small { color: #64748b; } .rc-gram span { color: #475569; font-size: 13px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center bg-slate-100">
@@ -311,12 +348,9 @@
     <main id="main-content" class="flex-1 px-4 py-4 space-y-4 overflow-x-hidden"></main>
 
     <nav id="lang-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.05)]" aria-label="Navegação principal">
-      <div class="grid gap-1 up-grid6">
+      <div class="grid grid-cols-3 gap-1">
         <button type="button" data-tab="trilha" class="nav-btn"><i data-lucide="route" class="w-5 h-5 mb-0.5"></i><span>Trilha</span></button>
         <button type="button" data-tab="vocab" class="nav-btn"><i data-lucide="layers" class="w-5 h-5 mb-0.5"></i><span>Revisar</span></button>
-        <button type="button" data-tab="listen" class="nav-btn"><i data-lucide="headphones" class="w-5 h-5 mb-0.5"></i><span>Ouvir</span></button>
-        <button type="button" data-tab="speak" class="nav-btn"><i data-lucide="mic" class="w-5 h-5 mb-0.5"></i><span>Falar</span></button>
-        <button type="button" data-tab="write" class="nav-btn"><i data-lucide="pen-tool" class="w-5 h-5 mb-0.5"></i><span>Escrever</span></button>
         <button type="button" data-tab="lessons" class="nav-btn"><i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i><span>Aulas</span></button>
       </div>
     </nav>
@@ -1815,9 +1849,11 @@
       const main = document.getElementById('main-content');
       try {
         const libras = !!(window.__libras && window.__libras.ativo());
-        const lr = document.getElementById('lesson-row'); if (lr) lr.style.display = state.activeTab === 'trilha' || libras ? 'none' : '';
+        const lr = document.getElementById('lesson-row'); if (lr) lr.style.display = state.activeTab === 'vocab' && !libras ? '' : 'none';
         if (libras) window.__libras.render(main);
         else if (state.activeTab === 'trilha') { if (window.__trilha) window.__trilha.render(main); else main.innerHTML = ''; }
+        else if (state.activeTab === 'vocab' && window.__revisar) window.__revisar.render(main);
+        else if (state.activeTab === 'lessons' && window.__recom) window.__recom.render(main);
         else if (state.activeTab === 'vocab') renderVocabView(main);
         else if (state.activeTab === 'listen') renderListenView(main);
         else if (state.activeTab === 'speak') renderSpeakView(main);
@@ -1876,14 +1912,17 @@
     }
 
     // Expor funções puras para teste
-    window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state, renderMain, hydrateIcons, VOCAB, LESSONS, lessonById, speakText, stopAllAudio, addXP, showToast };
+    window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state, renderMain, hydrateIcons, VOCAB, LESSONS, lessonById, speakText, stopAllAudio, addXP, showToast, computeSimilarity, SpeechRecognitionAPI, getActiveLesson, rateCard, getSrs, isDue, saveState, newToday, levelOf, NEW_PER_DAY };
   })();
   </script>
   <script src="dados/pronuncia.js?v=5e97e5a509"></script>
+  <script src="dados/recomendacoes.js?v=ee8f685d26"></script>
   <script src="app/pronuncia.js?v=219d71a5bc"></script>
-  <script src="app/trilha.js?v=0bd195f428"></script>
-  <script src="app/libras.js?v=9599c57f0d"></script>
-  <script src="app/universidade.js?v=d3aa31fc1e"></script>
+  <script src="app/trilha.js?v=1fd3bdd70c"></script>
+  <script src="app/revisar.js?v=94306e0c58"></script>
+  <script src="app/recomendacoes.js?v=424bee701b"></script>
+  <script src="app/libras.js?v=948860d5dc"></script>
+  <script src="app/universidade.js?v=87cc6824d5"></script>
   <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>
 </body>
 </html>
