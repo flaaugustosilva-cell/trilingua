@@ -559,7 +559,7 @@
   function applyMode() {
     const est = S.mode === 'estudos';
     const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
-    show('lang-controls', !est); show('lesson-row', !est); show('lang-nav', !est); show('es-nav', est);
+    show('lang-controls', !est); show('lesson-row', !est && !(T.state && T.state.activeTab === 'trilha')); show('lang-nav', !est); show('es-nav', est);
     const sub = document.getElementById('app-sub'); if (sub) sub.textContent = est ? 'Currículo · MAPII' : 'PT → EN → 中文';
     const tit = document.getElementById('app-title'); if (tit) tit.textContent = est ? 'Universidade Pessoal' : 'Universidade';
     document.querySelectorAll('#mode-switch [data-mode]').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });

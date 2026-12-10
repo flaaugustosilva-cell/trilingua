@@ -5,8 +5,10 @@ App de estudo da Universidade Pessoal (antigo TriLingua). Duas áreas:
 - **Universidade**: Currículo Progressivo (12 módulos, 114 unidades, 13 percursos disciplinares),
   registro de domínio por objetivo (NA, D0–D5) com data e evidência, revisões após 1, 7, 30 e 90 dias,
   prática de recuperação, prática orientada, aulas com mapas conceituais, glossário e biblioteca.
-- **Idiomas**: inglês e mandarim (repetição espaçada, escuta, fala, escrita e tons). XP e sequência de dias
-  ficam só aqui e não indicam domínio acadêmico.
+- **Idiomas**: inglês e mandarim. A aba **Trilha** organiza lições curtas por unidade (Mxx.Uyy), liberadas em
+  sequência, com exercícios variados (tradução, escuta, pares, montar frases, digitar, tons e caracteres),
+  meta diária de XP e treino de pontos fracos (progresso em `up_trilha_v1`). As abas Revisar, Ouvir, Falar,
+  Escrever e Aulas continuam como antes. XP e sequência de dias ficam só aqui e não indicam domínio acadêmico.
 
 Segue os documentos de referência, versão proposta 1.0 de 09/12/2026:
 01 — Currículo Progressivo · 02 — Modelos e Metodologias (MAPII) · 03 — Guia de Funcionamento.
@@ -35,6 +37,7 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `fonte/build_app.py` | Gera o app |
 | `fonte/idiomas-base.html` | Motor de idiomas do TriLingua, sem alterações |
 | `app/universidade.js` | Área Universidade |
+| `app/trilha.js`, `fonte/trilha.css` | Trilha de lições de idiomas |
 | `dados/curriculo.js` | Estrutura do Documento 01 |
 | `dados/complementos.js` | Materiais compartilhados, leitura extensiva e radicais |
 | `dados/situacao.js` | Ponto de retomada |
