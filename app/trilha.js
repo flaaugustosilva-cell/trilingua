@@ -181,7 +181,7 @@
     const streak = T.state.lastDay === hoje() || T.state.lastDay === dstr(Date.now() - 864e5) ? (T.state.streak || 0) : 0;
     const fracos = Object.values(P[L].erros).filter(n => n > 0).length;
     let k = 0;
-    const caminho = us.map(u => `<div class="tl-unid"><div class="tl-banner ${L}"><small>${esc(u.cod || 'Unidade')}</small><b>${esc(u.titulo)}</b><span>${u.palavras.length} palavras · ${u.frasesTodas.length} frases</span>${window.__pron ? `<button class="tl-guia-btn" data-tl="guia" data-v="${esc(u.id)}">🗣 Como pronunciar</button>` : ''}</div>
+    const caminho = us.map(u => `<div class="tl-unid"><div class="tl-banner ${L}"><small>${esc(u.cod || 'Unidade')}</small><b>${esc(u.titulo)}</b><span>${u.palavras.length} palavras · ${u.frasesTodas.length} frases</span><div class="tl-guia-bts">${window.__pron ? `<button class="tl-guia-btn" data-tl="guia" data-v="${esc(u.id)}">🗣 Como pronunciar</button>` : ''}${L === 'zh' && window.__escrita ? `<button class="tl-guia-btn" data-tl="escrita" data-v="${esc(u.id)}">✍️ Como escrever</button>` : ''}</div></div>
       <div class="tl-nos">${u.licoes.map(x => {
         const feita = P[L].feitas[x.key], lib = liberada(us, x.key), eAtual = cur && cur.key === x.key, off = ['0', '42px', '64px', '42px', '0', '-42px', '-64px', '-42px'][k++ % 8];
         const cls = feita ? 'feita' : eAtual ? 'atual' : lib ? 'livre' : 'bloq';
@@ -300,6 +300,10 @@
   function render(main) {
     main = main || document.getElementById('main-content');
     if (S && S.lang !== lang()) S = null; // trocou de idioma no meio da lição
+    if (!S && window.__escrita && window.__escrita.aberto()) {
+      if (lang() === 'zh') { window.__escrita.render(main); const lr0 = document.getElementById('lesson-row'); if (lr0) lr0.style.display = 'none'; return; }
+      window.__escrita.fechar();
+    }
     main.innerHTML = S ? viewSessao() : G ? viewGuia() : viewTrilha();
     const lr = document.getElementById('lesson-row'); if (lr) lr.style.display = 'none';
     const inp = document.getElementById('tl-in'); if (inp && S && S.estado === 'respondendo') inp.focus();
@@ -313,6 +317,7 @@
     const a = el.dataset.tl, us = unidades();
     if (a === 'licao') { G = null; const x = todasLicoes(us).find(y => y.key === el.dataset.v); if (x && liberada(us, x.key)) iniciar(x.key, `${x.unidade.cod} · ${x.nome}`, montarLicao(us, x)); }
     else if (a === 'fracos') { const e = licaoPontosFracos(us); if (e) iniciar(null, 'Pontos fracos', e); }
+    else if (a === 'escrita') { G = null; window.__escrita.abrir(el.dataset.v); }
     else if (a === 'guia') { G = el.dataset.v; render(); window.scrollTo(0, 0); }
     else if (a === 'guia-fechar') { G = null; render(); window.scrollTo(0, 0); }
     else if (a === 'meta') { P.meta = +el.dataset.v; save(); render(); }

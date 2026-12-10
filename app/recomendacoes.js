@@ -44,10 +44,14 @@
     const marcados = lista(l).filter(x => R.marcas[x.id]).length;
     main.innerHTML = `<div class="rv-topo"><b>Aulas e recomendações · ${nomeL(l)}</b><small>Aulas, textos, livros, filmes e séries ligados aos seus estudos</small></div>
       <div class="es-card"><p class="es-muted">Sugestões para praticar ${nomeL(l)} fora do app (nível V0: identificadas, ainda não consultadas por você). Os links abrem a página oficial ou uma busca. Marque o que quer ver e o que já concluiu${marcados ? ` (${marcados} marcados)` : ''}. Isso registra uso, não domínio (D0–D5).</p></div>
+      ${l === 'zh' && window.__escrita ? `<div class="es-card ec-atalho"><b>Como escrever os caracteres</b><p class="es-muted">Ordem dos traços com animação, treino com o dedo e como usar o teclado pinyin.</p>
+        <div class="ec-bts"><button class="es-btn es-primary es-sm" data-ec-abrir="mao">✍️ À mão</button><button class="es-btn es-ghost es-sm" data-ec-abrir="teclado">⌨️ Pelo teclado</button></div></div>` : ''}
       ${blocoLista(l, true)}${notasGramatica(l)}`;
   }
 
   document.addEventListener('click', ev => {
+    const ab = ev.target.closest('[data-ec-abrir]');
+    if (ab && window.__escrita) { const u = window.__trilha && window.__trilha.unidades()[0]; const uid = (T.state.activeLessonId && T.lessonById(T.state.activeLessonId) ? T.state.activeLessonId : u && u.id); window.__escrita.abrir(uid, ab.dataset.ecAbrir); return; }
     const el = ev.target.closest('[data-rc]'); if (!el) return;
     const a = el.dataset.rc;
     if (a === 'filtro') { R.filtro = el.dataset.v; save(); T.renderMain(); }
