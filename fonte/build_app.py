@@ -142,8 +142,10 @@ rep('''      <div class="grid grid-cols-5 gap-1">
         <button type="button" data-tab="vocab" class="nav-btn">''')
 rep("      activeTab: 'vocab',", "      activeTab: 'trilha',")
 rep("        if (state.activeTab === 'vocab') renderVocabView(main);",
-    "        const lr = document.getElementById('lesson-row'); if (lr) lr.style.display = state.activeTab === 'trilha' ? 'none' : '';\n"
-    "        if (state.activeTab === 'trilha') { if (window.__trilha) window.__trilha.render(main); else main.innerHTML = ''; }\n"
+    "        const libras = !!(window.__libras && window.__libras.ativo());\n"
+    "        const lr = document.getElementById('lesson-row'); if (lr) lr.style.display = state.activeTab === 'trilha' || libras ? 'none' : '';\n"
+    "        if (libras) window.__libras.render(main);\n"
+    "        else if (state.activeTab === 'trilha') { if (window.__trilha) window.__trilha.render(main); else main.innerHTML = ''; }\n"
     "        else if (state.activeTab === 'vocab') renderVocabView(main);")
 rep('const ICONS = {', 'const ICONS = {"route": "<circle cx=\\"6\\" cy=\\"19\\" r=\\"3\\" /> <path d=\\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\\" /> <circle cx=\\"18\\" cy=\\"5\\" r=\\"3\\" />", ')
 
@@ -156,14 +158,14 @@ antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
-    '  </script>\n' + script('app/trilha.js') + script('app/universidade.js')
+    '  </script>\n' + script('dados/pronuncia.js') + script('app/pronuncia.js') + script('app/trilha.js') + script('app/libras.js') + script('app/universidade.js')
     + "  <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>\n</body>")
 
 (root / 'index.html').write_text(s, encoding='utf-8')
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
 assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-          './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/unidades/_registro.js', './app/trilha.js', './app/universidade.js'] \
+          './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/unidades/_registro.js', './dados/pronuncia.js', './app/pronuncia.js', './app/trilha.js', './app/libras.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')
 sw = re.sub(r"const ASSETS = \[.*?\];", 'const ASSETS = ' + json.dumps(assets) + ';', sw, flags=re.S)

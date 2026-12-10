@@ -26,6 +26,7 @@
   try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(P, o); ['en', 'zh'].forEach(l => { P[l] = Object.assign({ feitas: {}, erros: {} }, P[l]); }); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
   const xpHoje = () => P.dia.data === hoje() ? P.dia.xp : 0;
+  function somarDia(xp) { if (P.dia.data !== hoje()) P.dia = { data: hoje(), xp: 0 }; P.dia.xp += xp; save(); }
 
   // ---------------------------------------------------------------- trilha: unidades → lições
   const codigoDe = l => { const m = /^(M\d\d\.U\d\d)/.exec(l.title || ''); return m ? m[1] : ''; };
@@ -57,7 +58,12 @@
     const pref = ids.filter(id => pool.includes(id));
     return [...new Set(shuffle(pref).concat(shuffle(pool)).map(id => T.VOCAB[id][campo]))].slice(0, n);
   }
+  const pronPalavra = (w, L) => L === 'zh' ? { lang: 'zh', texto: w.zh, pinyin: w.pinyin } : { lang: 'en', texto: w.en };
+  const pronFrase = (f, L) => L === 'zh' ? { lang: 'zh', texto: f.text, pinyin: f.pinyin } : { lang: 'en', texto: f.text };
   function exPalavra(id, ids, tipo) {
+    const e = exPalavra0(id, ids, tipo); if (e) e.pron = pronPalavra(W(id), lang()); return e;
+  }
+  function exPalavra0(id, ids, tipo) {
     const L = lang(), w = W(id);
     if (tipo === 'escolha') return { tipo, item: id, enunciado: `Como se diz <b>“${esc(w.pt)}”</b> em ${nomeL(L)}?`, certa: alvo(w, L), ops: shuffle([alvo(w, L)].concat(distratores(ids, id, 3, L))), falar: alvo(w, L) };
     if (tipo === 'reverso') return { tipo, item: id, enunciado: 'O que significa?', grande: alvo(w, L), sub: L === 'zh' ? w.pinyin : '', certa: w.pt, ops: shuffle([w.pt].concat(distratores(ids, id, 3, 'pt'))), audio: alvo(w, L) };
@@ -76,7 +82,7 @@
     const L = lang(), outras = us.flatMap(u => u.frasesTodas).filter(x => x.id !== f.id).flatMap(x => x.tokens).filter(t => /\S/.test(t) && !/^[.?!。？！，,]$/.test(t) && !f.tokens.includes(t));
     const banco = shuffle(f.tokens.filter(t => !/^[.?!。？！，,]$/.test(t)).concat(pick([...new Set(outras)], 2)));
     return { tipo, item: 'f:' + f.id, enunciado: tipo === 'ouvir-montar' ? 'Ouça e monte a frase' : `Monte em ${nomeL(L)}: <b>“${esc(f.pt)}”</b>`, banco: banco.map((t, i) => ({ i, t })), escolhidos: [],
-      resposta: f.tokens.filter(t => !/^[.?!。？！，,]$/.test(t)), certa: f.text, audio: tipo === 'ouvir-montar' ? f.text : '', auto: tipo === 'ouvir-montar', falar: f.text, hanzi: L === 'zh' };
+      resposta: f.tokens.filter(t => !/^[.?!。？！，,]$/.test(t)), certa: f.text, audio: tipo === 'ouvir-montar' ? f.text : '', auto: tipo === 'ouvir-montar', falar: f.text, hanzi: L === 'zh', pron: pronFrase(f, L) };
   }
   function montarLicao(us, x) {
     const L = lang(), ex = [];
@@ -149,8 +155,7 @@
   function concluir() {
     const L = lang(), perfeita = S.errosSessao === 0, xp = XP_LICAO + (perfeita ? XP_PERFEITA : 0);
     if (S.key) { const f = P[L].feitas[S.key] || { vezes: 0 }; P[L].feitas[S.key] = { vezes: f.vezes + 1, data: hoje(), perfeita: f.perfeita || perfeita }; }
-    if (P.dia.data !== hoje()) P.dia = { data: hoje(), xp: 0 };
-    P.dia.xp += xp; save();
+    somarDia(xp);
     T.addXP(xp, null);
     S.fim = { xp, perfeita }; render(); window.scrollTo(0, 0);
   }
@@ -165,7 +170,7 @@
     const streak = T.state.lastDay === hoje() || T.state.lastDay === dstr(Date.now() - 864e5) ? (T.state.streak || 0) : 0;
     const fracos = Object.values(P[L].erros).filter(n => n > 0).length;
     let k = 0;
-    const caminho = us.map(u => `<div class="tl-unid"><div class="tl-banner ${L}"><small>${esc(u.cod || 'Unidade')}</small><b>${esc(u.titulo)}</b><span>${u.palavras.length} palavras · ${u.frasesTodas.length} frases</span></div>
+    const caminho = us.map(u => `<div class="tl-unid"><div class="tl-banner ${L}"><small>${esc(u.cod || 'Unidade')}</small><b>${esc(u.titulo)}</b><span>${u.palavras.length} palavras · ${u.frasesTodas.length} frases</span>${window.__pron ? `<button class="tl-guia-btn" data-tl="guia" data-v="${esc(u.id)}">🗣 Como pronunciar</button>` : ''}</div>
       <div class="tl-nos">${u.licoes.map(x => {
         const feita = P[L].feitas[x.key], lib = liberada(us, x.key), eAtual = cur && cur.key === x.key, off = ['0', '42px', '64px', '42px', '0', '-42px', '-64px', '-42px'][k++ % 8];
         const cls = feita ? 'feita' : eAtual ? 'atual' : lib ? 'livre' : 'bloq';
@@ -184,6 +189,15 @@
         <div class="es-chips">${METAS.map(m => `<button class="es-chip ${P.meta === m ? 'on' : ''}" data-tl="meta" data-v="${m}">${m} XP</button>`).join('')}</div>
         <p class="es-muted">Cada lição tem de 8 a 12 exercícios curtos e vale ${XP_LICAO} XP (mais ${XP_PERFEITA} se não errar). O que você erra volta no fim da lição e entra no treino de pontos fracos. A revisão de cada unidade dá prioridade às palavras mais erradas.</p>
         <p class="es-muted">XP e dias seguidos medem a prática de idioma. Não indicam domínio acadêmico (D0–D5) da unidade.</p></details>`;
+  }
+  let G = null; // unidade aberta no guia de pronúncia
+  function viewGuia() {
+    const L = lang(), u = unidades().find(x => x.id === G); if (!u) { G = null; return viewTrilha(); }
+    const item = (titulo, sub, alvo) => `<details class="es-card es-details pr-item"><summary><span class="${L === 'zh' ? 'hanzi-font' : ''}">${esc(titulo)}</span> <small>${esc(sub)}</small></summary>${window.__pron.html(alvo, { semTitulo: true })}</details>`;
+    return `<div class="tl-barra"><button class="tl-x" data-tl="guia-fechar" aria-label="Voltar">←</button><b>Como pronunciar · ${esc(u.cod)}</b></div>
+      <p class="es-muted">Toque numa palavra ou frase para ver como produzir os sons. A escrita em português é uma aproximação: ouça o áudio (normal e devagar) e repita em voz alta.${L === 'zh' ? ' A cor de cada sílaba mostra o tom.' : ' A parte em negrito é a sílaba forte.'}</p>
+      <h3 class="pr-h">Palavras</h3>${u.palavras.map(id => { const w = W(id); return item(alvo(w, L), (L === 'zh' ? w.pinyin + ' · ' : '') + w.pt, pronPalavra(w, L)); }).join('')}
+      ${u.frasesTodas.length ? `<h3 class="pr-h">Frases</h3>${u.frasesTodas.map(f => item(f.text, (L === 'zh' && f.pinyin ? f.pinyin + ' · ' : '') + f.pt, pronFrase(f, L))).join('')}` : ''}`;
   }
   function opcoes(e) {
     const resp = S.estado !== 'respondendo';
@@ -225,7 +239,7 @@
     }
     const e = ex(), resp = S.estado !== 'respondendo', pct = Math.round(S.i / S.total * 100);
     const rodape = resp
-      ? `<div class="tl-fb ${S.estado}"><b>${S.estado === 'certo' ? (S.msg && /Quase/.test(S.msg) ? 'Quase! Conta como certo.' : 'Muito bem!') : 'Resposta certa:'}</b>${S.estado === 'errado' || (S.msg && /Quase/.test(S.msg)) ? `<span class="${lang() === 'zh' ? 'hanzi-font' : ''}">${esc(e.certa)}</span>` : ''}${S.estado === 'errado' && !e.repetida ? '<small>Ela volta no fim da lição.</small>' : ''}<button class="tl-btn ${S.estado}" data-tl="continuar">Continuar</button></div>`
+      ? `<div class="tl-fb ${S.estado}"><b>${S.estado === 'certo' ? (S.msg && /Quase/.test(S.msg) ? 'Quase! Conta como certo.' : 'Muito bem!') : 'Resposta certa:'}</b>${S.estado === 'errado' || (S.msg && /Quase/.test(S.msg)) ? `<span class="${lang() === 'zh' ? 'hanzi-font' : ''}">${esc(e.certa)}</span>` : ''}${S.estado === 'errado' && !e.repetida ? '<small>Ela volta no fim da lição.</small>' : ''}${e.pron && window.__pron ? `<details class="pr-det"${S.estado === 'errado' ? ' open' : ''}><summary>Como pronunciar</summary>${window.__pron.html(e.pron, { semTitulo: true })}</details>` : ''}<button class="tl-btn ${S.estado}" data-tl="continuar">Continuar</button></div>`
       : `<div class="tl-rod"><button class="tl-btn" data-tl="verificar" ${podeVerificar(e) ? '' : 'disabled'}>${e.tipo === 'pares' ? 'Forme os pares' : 'Verificar'}</button></div>`;
     return `<div class="tl-sessao"><div class="tl-barra"><button class="tl-x" data-tl="sair" aria-label="Sair da lição">✕</button><div class="tl-prog"><i style="width:${pct}%"></i></div></div>
       ${e.repetida ? '<p class="tl-rep">Erro anterior: tente de novo</p>' : ''}<p class="tl-enun">${e.enunciado}</p>${corpo(e)}${rodape}</div>`;
@@ -233,7 +247,7 @@
   function render(main) {
     main = main || document.getElementById('main-content');
     if (S && S.lang !== lang()) S = null; // trocou de idioma no meio da lição
-    main.innerHTML = S ? viewSessao() : viewTrilha();
+    main.innerHTML = S ? viewSessao() : G ? viewGuia() : viewTrilha();
     const lr = document.getElementById('lesson-row'); if (lr) lr.style.display = 'none';
     const inp = document.getElementById('tl-in'); if (inp && S && S.estado === 'respondendo') inp.focus();
   }
@@ -244,8 +258,10 @@
     if (T.state.activeTab !== 'trilha') return;
     const el = ev.target.closest('[data-tl]'); if (!el) return;
     const a = el.dataset.tl, us = unidades();
-    if (a === 'licao') { const x = todasLicoes(us).find(y => y.key === el.dataset.v); if (x && liberada(us, x.key)) iniciar(x.key, `${x.unidade.cod} · ${x.nome}`, montarLicao(us, x)); }
+    if (a === 'licao') { G = null; const x = todasLicoes(us).find(y => y.key === el.dataset.v); if (x && liberada(us, x.key)) iniciar(x.key, `${x.unidade.cod} · ${x.nome}`, montarLicao(us, x)); }
     else if (a === 'fracos') { const e = licaoPontosFracos(us); if (e) iniciar(null, 'Pontos fracos', e); }
+    else if (a === 'guia') { G = el.dataset.v; render(); window.scrollTo(0, 0); }
+    else if (a === 'guia-fechar') { G = null; render(); window.scrollTo(0, 0); }
     else if (a === 'meta') { P.meta = +el.dataset.v; save(); render(); }
     else if (a === 'sair') { if (S && !S.fim && S.i > 0 && !confirm('Sair da lição? O progresso desta lição não será salvo.')) return; T.stopAllAudio && T.stopAllAudio(); S = null; render(); window.scrollTo(0, 0); }
     else if (!S) return;
@@ -267,6 +283,6 @@
   main.addEventListener('input', ev => { if (T.state.activeTab === 'trilha' && S && ev.target.id === 'tl-in') { S.resposta = ev.target.value; const b = main.querySelector('[data-tl="verificar"]'); if (b) b.disabled = !S.resposta.trim(); } });
   main.addEventListener('keydown', ev => { if (T.state.activeTab === 'trilha' && S && ev.key === 'Enter' && ev.target.id === 'tl-in' && S.resposta.trim()) { ev.preventDefault(); verificar(); } });
 
-  window.__trilha = { render: m => render(m), sair: () => { S = null; }, get sessao() { return S; }, P, unidades, montarLicao: (key) => { const us = unidades(); const x = todasLicoes(us).find(y => y.key === key); return montarLicao(us, x); } };
+  window.__trilha = { render: m => render(m), somarDia, sair: () => { S = null; G = null; }, get sessao() { return S; }, P, unidades, montarLicao: (key) => { const us = unidades(); const x = todasLicoes(us).find(y => y.key === key); return montarLicao(us, x); } };
   if (T.state.activeTab === 'trilha') T.renderMain();
 })();
