@@ -131,10 +131,24 @@ rep("""      const r = (rate || 1) * (state.voiceRate || 1);
       if (state.audioEngine === 'online')""")
 
 rep('window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state };',
-    'window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state, renderMain, hydrateIcons };')
+    'window.__trilingua = { checkAnswer, toneOptions, setTone, pyParse, nextSched, state, renderMain, hydrateIcons, '
+    'VOCAB, LESSONS, lessonById, speakText, stopAllAudio, addXP, showToast };')
+
+# ---------------------------------------------------------------- Trilha de idiomas (app/trilha.js): aba nova e padrão da área Idiomas
+rep('''      <div class="grid grid-cols-5 gap-1">
+        <button type="button" data-tab="vocab" class="nav-btn">''',
+    '''      <div class="grid gap-1 up-grid6">
+        <button type="button" data-tab="trilha" class="nav-btn"><i data-lucide="route" class="w-5 h-5 mb-0.5"></i><span>Trilha</span></button>
+        <button type="button" data-tab="vocab" class="nav-btn">''')
+rep("      activeTab: 'vocab',", "      activeTab: 'trilha',")
+rep("        if (state.activeTab === 'vocab') renderVocabView(main);",
+    "        const lr = document.getElementById('lesson-row'); if (lr) lr.style.display = state.activeTab === 'trilha' ? 'none' : '';\n"
+    "        if (state.activeTab === 'trilha') { if (window.__trilha) window.__trilha.render(main); else main.innerHTML = ''; }\n"
+    "        else if (state.activeTab === 'vocab') renderVocabView(main);")
+rep('const ICONS = {', 'const ICONS = {"route": "<circle cx=\\"6\\" cy=\\"19\\" r=\\"3\\" /> <path d=\\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\\" /> <circle cx=\\"18\\" cy=\\"5\\" r=\\"3\\" />", ')
 
 # ---------------------------------------------------------------- estilos e scripts
-css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fonte' / 'universidade.css').read_text(encoding='utf-8')
+css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fonte' / 'universidade.css').read_text(encoding='utf-8') + (root / 'fonte' / 'trilha.css').read_text(encoding='utf-8')
 rep('  </style>\n</head>', css + '  </style>\n</head>')
 
 unidades = sorted(p for p in (root / 'dados' / 'unidades').glob('*.js') if re.fullmatch(r'M\d\d\.U\d\d\.js', p.name))
@@ -142,14 +156,14 @@ antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
-    '  </script>\n' + script('app/universidade.js')
+    '  </script>\n' + script('app/trilha.js') + script('app/universidade.js')
     + "  <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>\n</body>")
 
 (root / 'index.html').write_text(s, encoding='utf-8')
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
 assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-          './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/unidades/_registro.js', './app/universidade.js'] \
+          './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/unidades/_registro.js', './app/trilha.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')
 sw = re.sub(r"const ASSETS = \[.*?\];", 'const ASSETS = ' + json.dumps(assets) + ';', sw, flags=re.S)
