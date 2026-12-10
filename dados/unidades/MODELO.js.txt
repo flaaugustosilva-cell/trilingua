@@ -9,7 +9,8 @@ UP.registrarUnidade({
   recebido: 'AAAA-MM-DD',            // data em que o registro da unidade foi recebido
   atualizado: 'AAAA-MM-DD',          // data da última correção
   metaDominio: 'D3',                 // meta definida ANTES da avaliação (D3 = referência das unidades introdutórias)
-  retomada: '',                      // ponto exato de retomada (registro de continuidade)
+  retomada: '',
+  idiomasAula: '',                   // opcional: id de uma aula já existente na área Idiomas (ex.: 'aula-001' = M01.U01)                      // ponto exato de retomada (registro de continuidade)
 
   explicacao: '',                    // síntese auditada da unidade (o detalhe fica no caderno)
 

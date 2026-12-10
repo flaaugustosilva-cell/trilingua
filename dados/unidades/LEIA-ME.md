@@ -16,6 +16,9 @@ Regras (Documentos 02 e 03):
 - Os IDs de etapas, perguntas e objetivos não devem mudar depois de publicados, porque o progresso
   salvo no aparelho é ligado a eles.
 
+Use só a nomenclatura `Mxx.Uyy`. O caderno virtual tem uma seção por unidade em `fonte/caderno/mxx.md`.
+
 Depois de adicionar ou alterar uma unidade:
 
     python3 fonte/build_app.py
+    python3 fonte/build_caderno.py
