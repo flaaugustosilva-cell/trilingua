@@ -16,10 +16,16 @@ Ao abrir esta versão pela primeira vez, o progresso do TriLingua (`trilingua_st
 de teste (`trilingua_teste_estudos_v2`) é copiado para as chaves novas (`up_idiomas_v2`, `up_universidade_v1`).
 As chaves antigas não são apagadas.
 
+## Nomenclatura
+
+Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado Aula 001, Etapas 1 a 3, é M01.U01, M01.U02 e M01.U03
+(decisão do estudante, 10/12/2026). O progresso salvo é renomeado automaticamente.
+
 ## Como adicionar uma unidade
 
 1. Crie `dados/unidades/Mxx.Uyy.js` a partir de `dados/unidades/MODELO.js.txt` (regras em `dados/unidades/LEIA-ME.md`).
 2. Rode `python3 fonte/build_app.py` (gera `index.html` e atualiza `sw.js`).
+3. Atualize o caderno em `fonte/caderno/mxx.md` e rode `python3 fonte/build_caderno.py`.
 
 ## Estrutura
 
@@ -30,7 +36,8 @@ As chaves antigas não são apagadas.
 | `fonte/idiomas-base.html` | Motor de idiomas do TriLingua, sem alterações |
 | `app/universidade.js` | Área Universidade |
 | `dados/curriculo.js` | Estrutura do Documento 01 |
-| `dados/aulas-anteriores.js` | Aula 001 (registro anterior ao currículo; código de unidade a confirmar) |
-| `dados/unidades/` | Uma unidade por arquivo |
+| `dados/complementos.js` | Materiais compartilhados, leitura extensiva e radicais |
+| `dados/situacao.js` | Ponto de retomada |
+| `dados/unidades/` | Uma unidade por arquivo (M01.U01–U03 já têm conteúdo) |
 | `caderno/` | Caderno virtual |
 | `teste/` | Versão de teste antiga (TriLingua + Estudos), mantida sem alterações |

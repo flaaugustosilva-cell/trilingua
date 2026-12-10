@@ -1,7 +1,8 @@
 """Gera caderno/index.html (Caderno de Estudos, versão web) a partir de fonte/caderno/*.md.
 
 Uso, na pasta do repositório:  python3 fonte/build_caderno.py
-O glossário e os materiais vêm de teste/estudos-dados.js (os mesmos dados do app).
+O glossário e os materiais vêm de dados/unidades/*.js e dados/complementos.js (os mesmos dados do app).
+Uma aba por módulo (fonte/caderno/m01.md, m02.md...), com uma seção por unidade (id mxx-uyy).
 """
 import datetime, html, json, pathlib, shutil, subprocess
 import markdown
@@ -12,10 +13,19 @@ out = root / 'caderno'
 out.mkdir(exist_ok=True)
 
 # Dados do app (glossário, materiais) lidos com node
-dados = json.loads(subprocess.run(
-    ['node', '-e', "global.window={};require(process.argv[1]);process.stdout.write(JSON.stringify(window.ESTUDOS))",
-     str(root / 'teste' / 'estudos-dados.js')], capture_output=True, text=True, check=True).stdout)
-etapa = {a['id']: f"{a['aula']}, {a['etapa']}" for a in dados['aulas']}
+LER = """
+global.window = {}; const path = require('path'), fs = require('fs'), d = process.argv[1];
+require(path.join(d, 'complementos.js')); require(path.join(d, 'unidades', '_registro.js'));
+global.UP = window.UP;
+fs.readdirSync(path.join(d, 'unidades')).filter(f => /^M\\d\\d\\.U\\d\\d\\.js$/.test(f)).sort().forEach(f => require(path.join(d, 'unidades', f)));
+const glossario = [], blocos = {};
+window.UP_UNIDADES_LISTA.forEach(u => (u.etapas || []).forEach(e => { const id = u.codigo + ':' + e.id; blocos[id] = u.codigo;
+  (e.glossario || []).forEach(g => glossario.push({ t: g.t, d: g.d, e: id })); }));
+glossario.sort((a, b) => a.t.localeCompare(b.t, 'pt'));
+process.stdout.write(JSON.stringify({ glossario, materiais: window.UP_COMPLEMENTOS.materiais, blocos }));
+"""
+dados = json.loads(subprocess.run(['node', '-e', LER, str(root / 'dados')], capture_output=True, text=True, check=True).stdout)
+etapa = dados['blocos']
 
 md = lambda t: markdown.markdown(t, extensions=['tables', 'md_in_html', 'sane_lists'])
 read = lambda n: (src / n).read_text(encoding='utf-8')
@@ -40,7 +50,7 @@ def materiais():
         partes.append(f'<h3>{t}s</h3><ul class="mats">' if t != 'Enciclopédia' else '<h3>Enciclopédias</h3><ul class="mats">')
         for m in grupos[t]:
             meta = ' · '.join(x for x in [m.get('autor'), m.get('ano'), m.get('idioma'), 'acesso livre' if m.get('gratis') else 'pago'] if x)
-            et = ' · '.join(etapa.get(e, '') for e in m.get('etapas', []))
+            et = ' · '.join(dict.fromkeys(etapa.get(e, '') for e in m.get('etapas', [])))
             link = f'<a href="{html.escape(m["url"])}" target="_blank" rel="noopener">{"Buscar" if m.get("busca") else "Abrir"}</a>' if m.get('url') else ''
             partes.append(f'<li><div><b>{html.escape(m["titulo"])}</b><small>{html.escape(meta)} — {html.escape(et)}</small>'
                           f'<span>{html.escape(m.get("porque", ""))}</span></div>{link}</li>')
@@ -49,7 +59,7 @@ def materiais():
 
 abas = [
     ('inicio', 'Início', md(read('inicio.md'))),
-    ('aula-001', 'Aula 001', md(read('aula-001.md'))),
+    ('m01', 'M01', md(read('m01.md'))),
     ('glossario', 'Glossário', glossario()),
     ('materiais', 'Materiais', materiais()),
     ('estudiosos', 'Estudiosos', md(read('estudiosos.md'))),

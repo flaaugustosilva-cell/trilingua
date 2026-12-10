@@ -1,18 +1,19 @@
 ## Índice
 
-| Aula | Assunto | Área | Data |
+| Unidade | Assunto estudado | Área | Data |
 | --- | --- | --- | --- |
-| [001, Etapa 3](#aula-001-e3) | Como distinguir conhecimento confiável de opinião? | Filosofia (Epistemologia e Filosofia da Ciência) | 02/12/2026 |
-| [001, Etapa 2](#aula-001-e2) | Verdade, crença, justificação e evidência | Filosofia (Epistemologia) | 02/12/2026 |
-| [001, Etapa 1](#aula-001-e1) | O conhecimento humano: como compreendemos a realidade? | Filosofia (Epistemologia), ligada a Física, Biologia e História | 02/12/2026 |
+| [M01.U03](#m01-u03) — Lógica e argumentação | Como distinguir conhecimento confiável de opinião? | Filosofia (Epistemologia e Filosofia da Ciência) | 02/12/2026 |
+| [M01.U02](#m01-u02) — Crença, verdade e conhecimento | Verdade, crença, justificação e evidência | Filosofia (Epistemologia) | 02/12/2026 |
+| [M01.U01](#m01-u01) — Percepção, observação e interpretação da realidade | O conhecimento humano: como compreendemos a realidade? | Filosofia (Epistemologia), ligada a Física, Biologia e História | 02/12/2026 |
 
-Progresso da Aula 001: 3 de 5 etapas. Faltam a Etapa 4 (limites do conhecimento e pensamento crítico) e a Etapa 5 (síntese e avaliação final).
+O caderno segue o Currículo Progressivo: uma seção por unidade, identificada pelo código Mxx.Uyy.
+Progresso do M01 — Conhecimento e realidade: 3 de 8 unidades com conteúdo registrado (U01 a U03). As próximas são M01.U04 a M01.U08.
 
 ## Perguntas abertas do curso
 
-- **Pergunta-guia:** como distinguir conhecimento confiável de simples opinião? A Etapa 3 deu a primeira ferramenta: o roteiro de investigação em 7 passos.
-- **Etapa 2:** quem acerta algo verdadeiro por acaso realmente conhece aquilo? Resposta até aqui: não necessariamente; o problema de Gettier mantém a questão aberta.
-- **Etapa 3:** quando uma teoria que funcionou por décadas falha diante de novas observações, deve ser abandonada, modificada ou investigada melhor?
+- **Pergunta-guia:** como distinguir conhecimento confiável de simples opinião? A M01.U03 deu a primeira ferramenta: o roteiro de investigação em 7 passos.
+- **M01.U02:** quem acerta algo verdadeiro por acaso realmente conhece aquilo? Resposta até aqui: não necessariamente; o problema de Gettier mantém a questão aberta.
+- **M01.U03:** quando uma teoria que funcionou por décadas falha diante de novas observações, deve ser abandonada, modificada ou investigada melhor?
 - **Mais adiante:** em que Popper e Kuhn discordam sobre como a ciência muda?
 
 ## Dúvidas

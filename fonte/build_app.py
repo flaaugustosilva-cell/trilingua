@@ -7,7 +7,8 @@ Entrada:
   fonte/estudos.css         estilos da área Universidade (herdados da área Estudos de teste)
   fonte/universidade.css    estilos novos (currículo, unidades)
   dados/curriculo.js        estrutura oficial do Documento 01 (gerada; não editar à mão)
-  dados/aulas-anteriores.js Aula 001 (registro anterior ao currículo)
+  dados/complementos.js     materiais compartilhados, leitura extensiva e radicais
+  dados/situacao.js         ponto de retomada
   dados/unidades/*.js       uma unidade por arquivo (ver dados/unidades/LEIA-ME.md)
   app/universidade.js       lógica da área Universidade
 Saída:
@@ -78,6 +79,15 @@ rep("    ];\n\n    // ==========================================================
     // =========================================================================
     // 2. ESTADO E SALVAMENTO""")
 
+# ---------------------------------------------------------------- nomenclatura Mxx.Uyy nas aulas de idiomas (decisão de 10/12/2026)
+for aid, cod, longo, curto in [('aula-001', 'M01.U01', 'Percepção, observação e interpretação da realidade', 'Percepção e interpretação'),
+                               ('aula-002', 'M01.U02', 'Crença, verdade e conhecimento', 'Crença e conhecimento'),
+                               ('aula-003', 'M01.U03', 'Lógica e argumentação', 'Lógica e argumentação')]:
+    n = aid[-3:]
+    velhos = re.findall(r"title: 'Aula " + n + r" — [^']*',\n\s*shortTitle: 'Aula " + n + r": [^']*'", s)
+    assert len(velhos) == 1, (aid, velhos)
+    s = s.replace(velhos[0], f"title: '{cod} — {longo}',\n        shortTitle: '{cod}: {curto}'")
+
 # ---------------------------------------------------------------- moldura: alternância Universidade | Idiomas
 rep('<p class="text-xs font-medium text-slate-500 whitespace-nowrap">PT → EN → 中文</p>',
     '<p id="app-sub" class="text-xs font-medium text-slate-500 whitespace-nowrap">PT → EN → 中文</p>')
@@ -128,7 +138,7 @@ css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fo
 rep('  </style>\n</head>', css + '  </style>\n</head>')
 
 unidades = sorted(p for p in (root / 'dados' / 'unidades').glob('*.js') if re.fullmatch(r'M\d\d\.U\d\d\.js', p.name))
-antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/aulas-anteriores.js') + script('dados/aula-001.js') + script('dados/unidades/_registro.js')
+antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/unidades/_registro.js')
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
@@ -139,7 +149,7 @@ rep('  </script>\n</body>',
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
 assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-          './dados/curriculo.js', './dados/documentos.js', './dados/aulas-anteriores.js', './dados/aula-001.js', './dados/unidades/_registro.js', './app/universidade.js'] \
+          './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/unidades/_registro.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')
 sw = re.sub(r"const ASSETS = \[.*?\];", 'const ASSETS = ' + json.dumps(assets) + ';', sw, flags=re.S)

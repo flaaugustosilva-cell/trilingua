@@ -47,7 +47,7 @@ def svg(nome, altura, titulo, corpo, aria, desloc=0):
     print('ok', nome)
 
 
-# ---------------------------------------------------------------- Aula 001 · Etapa 1
+# ---------------------------------------------------------------- M01.U01
 c = []
 c.append(box(40, 72, 320, 80, 'Realidade', ['o que existe, mesmo sem ninguém ver', 'ex.: a Terra gira (rotação)']))
 c.append(seta('M200 152V186')); c.append(rot(212, 174, 'os sentidos captam'))
@@ -61,10 +61,10 @@ c.append(seta('M200 500V534')); c.append(rot(212, 522, 'se resistir'))
 c.append(box(40, 536, 320, 64, 'Conhecimento confiável', ['interpretação que resistiu às evidências'], 'ac'))
 c.append('<path class="dl" d="M200 600V624"/>')
 c.append(box(40, 624, 320, 80, 'Ciência', ['faz esse confronto de forma organizada:', 'transparência · crítica · revisabilidade']))
-svg('mapa-u001-e1', 724, ['O que percebemos não é', 'necessariamente o que existe'], ''.join(c),
-    'Mapa da Etapa 1: realidade, percepção, interpretação, nova evidência que corrige a interpretação, conhecimento confiável e ciência')
+svg('mapa-m01-u01', 724, ['O que percebemos não é', 'necessariamente o que existe'], ''.join(c),
+    'Mapa de M01.U01: realidade, percepção, interpretação, nova evidência que corrige a interpretação, conhecimento confiável e ciência')
 
-# ---------------------------------------------------------------- Aula 001 · Etapa 2
+# ---------------------------------------------------------------- M01.U02
 c = []
 c.append(box(40, 52, 320, 80, 'Evidência', ['qualidade · relevância · independência', 'replicabilidade · limitações']))
 c.append(seta('M330 132V178')); c.append(rot(320, 160, 'sustenta', 'end'))
@@ -76,10 +76,10 @@ c.append(box(80, 306, 240, 64, 'Conhecimento', ['C ∧ V ∧ J: as três juntas'
 c.append('<path class="dl" d="M200 370V388H100V406M200 388H300V406"/>')
 c.append(box(12, 406, 176, 98, 'Sem J', ['opinião (doxa):', 'acertar por sorte', 'não é saber'], 'wn'))
 c.append(box(212, 406, 176, 98, 'Gettier (1963)', ['C ∧ V ∧ J com acerto', 'por sorte: ainda não', 'parece conhecimento'], 'wn'))
-svg('mapa-u001-e2', 524, ['Acreditar não basta', 'para conhecer'], ''.join(c),
-    'Mapa da Etapa 2: evidência sustenta a justificação; crença, verdade e justificação juntas formam o conhecimento; sem justificação é opinião; Gettier mostra casos em que as três não bastam', 18)
+svg('mapa-m01-u02', 524, ['Acreditar não basta', 'para conhecer'], ''.join(c),
+    'Mapa de M01.U02: evidência sustenta a justificação; crença, verdade e justificação juntas formam o conhecimento; sem justificação é opinião; Gettier mostra casos em que as três não bastam', 18)
 
-# ---------------------------------------------------------------- Aula 001 · Etapa 3
+# ---------------------------------------------------------------- M01.U03
 c = []
 c.append(box(40, 56, 320, 64, 'Afirmação', ['o que exatamente está sendo afirmado?']))
 c.append(seta('M200 120V146'))
@@ -99,5 +99,5 @@ c.append('<path class="ln" d="M100 634V650H300V634"/>'); c.append(seta('M200 650
 c.append(box(40, 672, 320, 64, 'Conclusão proporcional', ['afirmar só o que as evidências permitem'], 'ac'))
 c.append('<path class="dl" d="M200 736V760"/>')
 c.append(box(40, 760, 320, 80, 'Kuhn (1962)', ['às vezes muda o paradigma inteiro:', 'geocêntrico → heliocêntrico'], 'wn'))
-svg('mapa-u001-e3', 860, ['Hipóteses precisam', 'poder falhar'], ''.join(c),
-    'Mapa da Etapa 3: afirmação, tipo de pergunta (estética, empírica, metafísica), hipótese falseável, teste, confirmação ou refutação, conclusão proporcional e mudança de paradigma segundo Kuhn', 14)
+svg('mapa-m01-u03', 860, ['Hipóteses precisam', 'poder falhar'], ''.join(c),
+    'Mapa de M01.U03: afirmação, tipo de pergunta (estética, empírica, metafísica), hipótese falseável, teste, confirmação ou refutação, conclusão proporcional e mudança de paradigma segundo Kuhn', 14)
