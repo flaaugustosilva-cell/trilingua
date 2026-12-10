@@ -1,0 +1,87 @@
+// Universidade Pessoal — recomendações para a aba Aulas (Idiomas) e para a Libras.
+// São SUGESTÕES (nível V0 do Doc 02: identificadas, ainda não consultadas pelo estudante).
+// Os links abrem uma busca ou a página oficial; nenhum conteúdo é copiado para o app.
+// Campos: id, lang (en | zh | libras), tipo (aula | texto | livro | filme | serie), titulo, original,
+// autor (autor, diretor ou produtor), ano, nivel, unidade (código Mxx ou Mxx.Uyy relacionado, se houver),
+// porque (como se liga aos estudos), link, aviso (opcional).
+(function () {
+  const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+  const busca = q => 'https://www.google.com/search?q=' + encodeURIComponent(q);
+  window.UP_RECOMENDACOES = [
+    // ------------------------------------------------------------------ inglês
+    { id: 'en-cc-filosofia', lang: 'en', tipo: 'aula', titulo: 'Crash Course Philosophy', autor: 'Hank Green / PBS Digital Studios', ano: '2016', nivel: 'Intermediário (legendas em inglês)', unidade: 'M01',
+      porque: 'Episódios curtos sobre conhecimento, ceticismo e argumentos: estuda filosofia e inglês ao mesmo tempo.', link: yt('Crash Course Philosophy') },
+    { id: 'en-ted-ed', lang: 'en', tipo: 'aula', titulo: 'TED-Ed (lições animadas)', autor: 'TED', nivel: 'Iniciante a intermediário', unidade: 'M01',
+      porque: 'Vídeos de 4 a 6 minutos sobre filosofia e ciência, com legenda; bons para ouvir várias vezes.', link: yt('TED-Ed philosophy') },
+    { id: 'en-philosophy-bites', lang: 'en', tipo: 'aula', titulo: 'Philosophy Bites (podcast)', autor: 'Nigel Warburton e David Edmonds', nivel: 'Avançado', unidade: 'M01',
+      porque: 'Entrevistas curtas com filósofos; treino de escuta de inglês acadêmico falado.', link: busca('Philosophy Bites podcast') },
+    { id: 'en-coursera-edinburgh', lang: 'en', tipo: 'aula', titulo: 'Introduction to Philosophy (Coursera)', autor: 'University of Edinburgh', nivel: 'Intermediário', unidade: 'M01',
+      porque: 'Curso universitário introdutório em inglês, com parte dedicada ao conhecimento.', link: busca('Coursera Introduction to Philosophy University of Edinburgh') },
+    { id: 'en-sep-knowledge', lang: 'en', tipo: 'texto', titulo: 'The Analysis of Knowledge', original: 'Stanford Encyclopedia of Philosophy', autor: 'Jonathan Jenkins Ichikawa e Matthias Steup', nivel: 'Avançado', unidade: 'M01.U02',
+      porque: 'Texto de referência sobre crença verdadeira justificada; leia por partes, com dicionário.', link: 'https://plato.stanford.edu/entries/knowledge-analysis/' },
+    { id: 'en-sep-epistemology', lang: 'en', tipo: 'texto', titulo: 'Epistemology', original: 'Stanford Encyclopedia of Philosophy', nivel: 'Avançado', unidade: 'M01',
+      porque: 'Visão geral da teoria do conhecimento, útil para todo o Módulo 01.', link: 'https://plato.stanford.edu/entries/epistemology/' },
+    { id: 'en-caverna', lang: 'en', tipo: 'texto', titulo: 'The Allegory of the Cave', original: 'Platão, A República, livro VII (tradução inglesa)', autor: 'Platão', nivel: 'Intermediário', unidade: 'M01.U01',
+      porque: 'Percepção e realidade num texto curto e clássico, fácil de comparar com a versão em português.', link: busca('Allegory of the Cave Republic Book VII English translation') },
+    { id: 'en-russell', lang: 'en', tipo: 'livro', titulo: 'The Problems of Philosophy', autor: 'Bertrand Russell', ano: '1912', nivel: 'Intermediário a avançado', unidade: 'M01.U01',
+      porque: 'Começa por aparência e realidade e chega ao conhecimento; domínio público, grátis no Project Gutenberg.', link: 'https://www.gutenberg.org/ebooks/search/?query=problems+of+philosophy+russell' },
+    { id: 'en-sagan', lang: 'en', tipo: 'livro', titulo: 'The Demon-Haunted World', original: 'O mundo assombrado pelos demônios', autor: 'Carl Sagan', ano: '1995', nivel: 'Intermediário', unidade: 'M01.U04',
+      porque: 'Evidência, ceticismo e o “kit de detecção de bobagens” para avaliar argumentos.', link: busca('The Demon-Haunted World Carl Sagan') },
+    { id: 'en-sofia', lang: 'en', tipo: 'livro', titulo: "Sophie's World", original: 'O mundo de Sofia', autor: 'Jostein Gaarder', ano: '1991 (tradução inglesa 1994)', nivel: 'Iniciante a intermediário', unidade: 'M01',
+      porque: 'Romance que apresenta a história da filosofia; dá para ler em inglês tendo lido em português.', link: busca("Sophie's World Jostein Gaarder") },
+    { id: 'en-12-homens', lang: 'en', tipo: 'filme', titulo: '12 Angry Men', original: 'Doze homens e uma sentença', autor: 'Sidney Lumet', ano: '1957', nivel: 'Intermediário', unidade: 'M01.U03',
+      porque: 'Um júri discute provas e argumentos: lógica, evidência e dúvida razoável em inglês claro.', link: busca('12 Angry Men 1957 film') },
+    { id: 'en-truman', lang: 'en', tipo: 'filme', titulo: 'The Truman Show', original: 'O show de Truman', autor: 'Peter Weir', ano: '1998', nivel: 'Intermediário', unidade: 'M01.U01',
+      porque: 'Como saber se o que percebemos é real? Diálogos simples e cotidianos.', link: busca('The Truman Show 1998 film') },
+    { id: 'en-contato', lang: 'en', tipo: 'filme', titulo: 'Contact', original: 'Contato', autor: 'Robert Zemeckis', ano: '1997', nivel: 'Intermediário a avançado', unidade: 'M01.U02',
+      porque: 'Ciência, crença e o que conta como evidência; baseado no romance de Carl Sagan.', link: busca('Contact 1997 film') },
+    { id: 'en-matrix', lang: 'en', tipo: 'filme', titulo: 'The Matrix', original: 'Matrix', autor: 'Lana e Lilly Wachowski', ano: '1999', nivel: 'Intermediário', unidade: 'M01.U01',
+      porque: 'Percepção e realidade, em diálogo direto com a alegoria da caverna.', link: busca('The Matrix 1999 film') },
+    { id: 'en-good-place', lang: 'en', tipo: 'serie', titulo: 'The Good Place', autor: 'Michael Schur', ano: '2016–2020', nivel: 'Intermediário', unidade: 'M01',
+      porque: 'Comédia que explica filosofia moral em episódios de 20 minutos; inglês do dia a dia.', link: busca('The Good Place series') },
+    { id: 'en-cosmos', lang: 'en', tipo: 'serie', titulo: 'Cosmos: A Spacetime Odyssey', autor: 'Neil deGrasse Tyson (apresentador)', ano: '2014', nivel: 'Intermediário', unidade: 'M01.U05',
+      porque: 'Como a ciência investiga e testa ideias; narração pausada, boa para escuta.', link: busca('Cosmos A Spacetime Odyssey 2014') },
+    { id: 'en-sherlock', lang: 'en', tipo: 'serie', titulo: 'Sherlock', autor: 'BBC (Steven Moffat e Mark Gatiss)', ano: '2010–2017', nivel: 'Avançado (fala rápida)', unidade: 'M01.U03',
+      porque: 'Inferência a partir de pistas; bom para discutir dedução, indução e abdução.', link: busca('Sherlock BBC series') },
+
+    // ------------------------------------------------------------------ mandarim
+    { id: 'zh-zero-hero', lang: 'zh', tipo: 'aula', titulo: 'Chinese Zero to Hero', nivel: 'Iniciante', unidade: '',
+      porque: 'Aulas em vídeo organizadas pelos níveis do HSK, explicadas em inglês.', link: yt('Chinese Zero to Hero HSK 1') },
+    { id: 'zh-chinesepod', lang: 'zh', tipo: 'aula', titulo: 'ChinesePod', nivel: 'Iniciante a intermediário',
+      porque: 'Diálogos curtos com explicação; bom para ouvir no dia a dia.', link: busca('ChinesePod') },
+    { id: 'zh-hsk-curso', lang: 'zh', tipo: 'livro', titulo: 'HSK Standard Course 1', original: 'HSK标准教程 1', autor: 'Jiang Liping (org.)', nivel: 'Iniciante',
+      porque: 'Livro-texto oficial do HSK 1: dá a base de gramática e vocabulário em ordem.', link: busca('HSK Standard Course 1 HSK标准教程') },
+    { id: 'zh-pequeno-principe', lang: 'zh', tipo: 'livro', titulo: 'O Pequeno Príncipe em chinês', original: '小王子', autor: 'Antoine de Saint-Exupéry', nivel: 'Intermediário',
+      porque: 'Texto que você pode já conhecer em português; leia com um dicionário como o Pleco.', link: busca('小王子 中文 版') },
+    { id: 'zh-du-chinese', lang: 'zh', tipo: 'texto', titulo: 'Du Chinese (leituras graduadas)', nivel: 'Iniciante a intermediário',
+      porque: 'Textos curtos por nível, com áudio e pinyin opcional.', link: busca('Du Chinese app') },
+    { id: 'zh-lunyu', lang: 'zh', tipo: 'texto', titulo: 'Analectos, 2.17: saber o que se sabe', original: '《论语·为政》知之为知之，不知为不知，是知也', autor: 'Confúcio (atribuído)', nivel: 'Com apoio (chinês clássico)', unidade: 'M01.U02',
+      porque: 'Frase curta e famosa sobre conhecimento: reconhecer o que se sabe e o que não se sabe. Usa 知 (saber), da palavra 知识.', link: busca('知之为知之 不知为不知 是知也 论语 为政') },
+    { id: 'zh-zhuangzi', lang: 'zh', tipo: 'texto', titulo: 'O sonho da borboleta', original: '《庄子·齐物论》庄周梦蝶', autor: 'Zhuangzi', nivel: 'Avançado (chinês clássico)', unidade: 'M01.U01',
+      porque: 'Sonho e realidade: um clássico chinês sobre percepção, para comparar com a caverna de Platão.', link: busca('庄周梦蝶 齐物论') },
+    { id: 'zh-heroi', lang: 'zh', tipo: 'filme', titulo: 'Herói', original: '英雄', autor: 'Zhang Yimou (张艺谋)', ano: '2002', nivel: 'Intermediário (com legenda)', unidade: 'M01.U04',
+      porque: 'A mesma história contada em versões diferentes: verdade, testemunho e evidência.', link: busca('英雄 2002 张艺谋') },
+    { id: 'zh-tigre', lang: 'zh', tipo: 'filme', titulo: 'O Tigre e o Dragão', original: '卧虎藏龙', autor: 'Ang Lee (李安)', ano: '2000', nivel: 'Intermediário (com legenda)',
+      porque: 'Clássico falado em mandarim; bom para acostumar o ouvido aos tons.', link: busca('卧虎藏龙 2000 李安') },
+    { id: 'zh-terra-errante', lang: 'zh', tipo: 'filme', titulo: 'The Wandering Earth', original: '流浪地球', autor: 'Frant Gwo (郭帆)', ano: '2019', nivel: 'Intermediário (com legenda)', unidade: 'M01.U06',
+      porque: 'Ficção científica chinesa; vocabulário de ciência e hipóteses.', link: busca('流浪地球 2019') },
+    { id: 'zh-tres-corpos', lang: 'zh', tipo: 'serie', titulo: 'Três Corpos (versão chinesa)', original: '三体', autor: 'Tencent Video', ano: '2023', nivel: 'Avançado (com legenda)', unidade: 'M01.U06',
+      porque: 'Ciência, método e teorias, falada em mandarim (não confundir com a versão em inglês da Netflix).', link: busca('三体 电视剧 2023 腾讯') },
+    { id: 'zh-peppa', lang: 'zh', tipo: 'serie', titulo: 'Peppa Pig em mandarim', original: '小猪佩奇', nivel: 'Iniciante',
+      porque: 'Frases curtas e lentas do cotidiano; muito usado por quem começa no mandarim.', link: yt('小猪佩奇 中文') },
+
+    // ------------------------------------------------------------------ Libras
+    { id: 'lb-hand-talk', lang: 'libras', tipo: 'aula', titulo: 'Hand Talk (aplicativo)', nivel: 'Iniciante',
+      porque: 'Tradutor de português para Libras com avatar; ajuda a ter uma primeira ideia do sinal.', aviso: 'Avatar e tradução automática não substituem uma pessoa surda ou intérprete.', link: busca('Hand Talk aplicativo Libras') },
+    { id: 'lb-vlibras', lang: 'libras', tipo: 'aula', titulo: 'VLibras', autor: 'Governo Federal', nivel: 'Iniciante',
+      porque: 'Ferramenta pública de tradução de português para Libras.', aviso: 'Tradução automática: confira os sinais em fonte com pessoas sinalizantes.', link: busca('VLibras gov.br') },
+    { id: 'lb-gesser', lang: 'libras', tipo: 'livro', titulo: 'LIBRAS? Que língua é essa?', autor: 'Audrei Gesser', ano: '2009', nivel: 'Iniciante',
+      porque: 'Explica, sem jargão, crenças e preconceitos sobre a língua de sinais e a surdez.', link: busca('LIBRAS? Que língua é essa? Audrei Gesser') },
+    { id: 'lb-quadros', lang: 'libras', tipo: 'livro', titulo: 'Língua de sinais brasileira: estudos linguísticos', autor: 'Ronice Müller de Quadros e Lodenir Becker Karnopp', ano: '2004', nivel: 'Intermediário',
+      porque: 'Base da descrição da Libras por parâmetros, usada no registro dos sinais deste app.', link: busca('Língua de sinais brasileira estudos linguísticos Quadros Karnopp') },
+    { id: 'lb-coda', lang: 'libras', tipo: 'filme', titulo: 'No Ritmo do Coração', original: 'CODA', autor: 'Sian Heder', ano: '2021', nivel: 'Livre',
+      porque: 'Família surda e cultura surda.', aviso: 'Usa a língua de sinais americana (ASL), não a Libras.', link: busca('CODA 2021 filme') },
+    { id: 'lb-som-silencio', lang: 'libras', tipo: 'filme', titulo: 'O Som do Silêncio', original: 'Sound of Metal', autor: 'Darius Marder', ano: '2019', nivel: 'Livre',
+      porque: 'A experiência de perder a audição e conhecer a comunidade surda.', aviso: 'Usa a língua de sinais americana (ASL), não a Libras.', link: busca('Sound of Metal 2019 filme') }
+  ];
+})();

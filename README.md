@@ -9,6 +9,16 @@ App de estudo da Universidade Pessoal (antigo TriLingua). Duas áreas:
   sequência, com exercícios variados (tradução, escuta, pares, montar frases, digitar, tons e caracteres),
   meta diária de XP e treino de pontos fracos (progresso em `up_trilha_v1`). As abas Revisar, Ouvir, Falar,
   Escrever e Aulas continuam como antes. XP e sequência de dias ficam só aqui e não indicam domínio acadêmico.
+- **Navegação de Idiomas** (desde o PR 6): Trilha | Revisar | Aulas. Ouvir, falar (microfone) e escrever (inclui ditado)
+  ficam dentro das lições da Trilha. **Revisar** traz cartões de memorização mistos (som, fala e escrita) na mesma
+  agenda de repetição espaçada (`app/revisar.js`). **Aulas** traz recomendações de aulas, textos, livros, filmes e
+  séries (`dados/recomendacoes.js`, sugestões V0; marcas em `up_recomendacoes_v1`) e as notas de gramática.
+- **Pronúncia**: em cada unidade da Trilha, "Como pronunciar" mostra palavras e frases com sílaba forte, AFI e dicas
+  de articulação (inglês, `dados/pronuncia.js`) ou sílaba por sílaba com tons e mudanças do 3º tom (mandarim, gerado
+  do pinyin em `app/pronuncia.js`). Aparece também depois de cada resposta. É aproximação: confirme no áudio.
+- **Libras**: terceiro idioma no seletor (Inglês | Mandarim | Libras). O app não descreve nem inventa sinais: cada
+  palavra abre o sinal em vídeo no Spread the Sign, o estudante registra a descrição pelos parâmetros da Libras e
+  pratica com autoavaliação (`app/libras.js`, dados em `up_libras_v1`).
 
 Segue os documentos de referência, versão proposta 1.0 de 09/12/2026:
 01 — Currículo Progressivo · 02 — Modelos e Metodologias (MAPII) · 03 — Guia de Funcionamento.
@@ -38,6 +48,10 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `fonte/idiomas-base.html` | Motor de idiomas do TriLingua, sem alterações |
 | `app/universidade.js` | Área Universidade |
 | `app/trilha.js`, `fonte/trilha.css` | Trilha de lições de idiomas |
+| `app/pronuncia.js`, `dados/pronuncia.js` | Guia de pronúncia |
+| `app/libras.js` | Libras |
+| `app/revisar.js` | Cartões mistos de revisão |
+| `app/recomendacoes.js`, `dados/recomendacoes.js` | Aba Aulas (recomendações) |
 | `dados/curriculo.js` | Estrutura do Documento 01 |
 | `dados/complementos.js` | Materiais compartilhados, leitura extensiva e radicais |
 | `dados/situacao.js` | Ponto de retomada |
