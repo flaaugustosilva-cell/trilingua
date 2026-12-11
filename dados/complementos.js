@@ -17,22 +17,9 @@ window.UP_COMPLEMENTOS = {
         "M01.U01:b1",
         "M01.U03:b1"
       ],
-      "url": "https://www.ime.usp.br/~rvicente/MetodoCientifico.pdf",
-      "porque": "Começa com as mesmas perguntas do curso: o que é conhecimento confiável, como obtê-lo e quais os limites do método científico."
-    },
-    {
-      "id": "m-ufs-fisica3",
-      "tipo": "Texto",
-      "titulo": "O método científico moderno (Introdução à Física, Aula 3)",
-      "autor": "CESAD / UFS",
-      "idioma": "PT",
-      "gratis": true,
-      "etapas": [
-        "M01.U01:b1",
-        "M01.U03:b1"
-      ],
-      "url": "https://cesad.ufs.br/ORBI/public/uploadCatalago/16494516022012Introducao_a_Fisica_Aula_3.pdf",
-      "porque": "Aula universitária que liga o método científico à física: experimento, teoria e diferença entre ciência e pseudociência."
+      "url": "https://users.ime.usp.br/~rvicente/MetodoCientifico.pdf",
+      "porque": "Começa com as mesmas perguntas do curso: o que é conhecimento confiável, como obtê-lo e quais os limites do método científico.",
+      "ano": "2008"
     },
     {
       "id": "m-usp-teeteto",
@@ -46,7 +33,7 @@ window.UP_COMPLEMENTOS = {
         "M01.U02:b1"
       ],
       "url": "https://teses.usp.br/teses/disponiveis/8/8143/tde-14022017-100758/en.php",
-      "porque": "Tese sobre a memória no Teeteto que traz a tradução completa do diálogo para o português."
+      "porque": "Tese sobre a memória no Teeteto que traz a tradução completa do diálogo para o português. A página da USP abre o registro da tese; o PDF fica no link de arquivo dessa página."
     },
     {
       "id": "m-gettier-pt",
@@ -87,19 +74,6 @@ window.UP_COMPLEMENTOS = {
       ],
       "url": "https://acervodigital.unesp.br/bitstream/123456789/39946/4/filo_m4d8_tm02.pdf",
       "porque": "Material de formação de professores sobre Popper e o problema de separar ciência de não ciência."
-    },
-    {
-      "id": "m-ufs-metod5",
-      "tipo": "Texto",
-      "titulo": "A crise da ciência moderna e a filosofia da ciência (Metodologia Científica, Aula 5)",
-      "autor": "CESAD / UFS",
-      "idioma": "PT",
-      "gratis": true,
-      "etapas": [
-        "M01.U03:b1"
-      ],
-      "url": "https://cesad.ufs.br/ORBI/public/uploadCatalago/14135809042014Introducao_a_Metodologia_Cientifica_Aula_5.pdf",
-      "porque": "Aula que apresenta a filosofia da ciência do século XX e o exemplo do cisne negro."
     },
     {
       "id": "m-unesp-ebook",
