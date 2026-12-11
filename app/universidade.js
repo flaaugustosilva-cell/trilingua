@@ -23,7 +23,7 @@
   const NAV_OFF = 'es-nav-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800';
   const TABS = ['curriculo', 'revisar', 'praticar', 'aulas', 'materiais'];
   const STATUS = ['Quero ver', 'Em andamento', 'Concluído'];
-  const TIPOS = ['Vídeo', 'Texto', 'Artigo', 'Livro', 'Enciclopédia'];
+  const TIPOS = ['Vídeo', 'Texto', 'Artigo', 'Livro', 'Enciclopédia', 'Filme', 'Atividade'];
   const META_SEMANA = { en: 140, zh: 70 }; // minutos por semana (Bloco C do plano de idiomas)
   const VERTENTES = [
     ['input', 'Ouvir e ler', 'Entrada com foco no sentido: podcasts, vídeos, textos fáceis'],
@@ -483,8 +483,13 @@
   // ---------------------------------------------------------------- MATERIAIS (biblioteca)
   function viewMateriais() {
     const todos = materiais();
-    const lista = todos.filter(m => S.matFiltro === 'all' || m.tipo === S.matFiltro || (S.matFiltro === 'Texto' && m.tipo === 'Enciclopédia'));
-    const chips = [['all', 'Todos']].concat(['Vídeo', 'Texto', 'Artigo', 'Livro'].map(t => [t, t === 'Texto' ? 'Textos' : t + 's'])).map(([v, l]) => {
+    const unDe = m => (m.etapas || []).map(e => e.split(':')[0]);
+    const uns = [...new Set(D.materiais.flatMap(unDe))].sort();
+    if (S.matUn && !uns.includes(S.matUn)) S.matUn = '';
+    const doTipo = todos.filter(m => S.matFiltro === 'all' || m.tipo === S.matFiltro || (S.matFiltro === 'Texto' && m.tipo === 'Enciclopédia'));
+    const lista = doTipo.filter(m => !S.matUn || unDe(m).includes(S.matUn));
+    const chipsUn = uns.length > 1 ? [['', 'Todas']].concat(uns.map(u => [u, u])).map(([v, l]) => `<button class="es-chip ${(S.matUn || '') === v ? 'on' : ''}" data-es="matun" data-v="${esc(v)}">${esc(l)} (${v ? doTipo.filter(m => unDe(m).includes(v)).length : doTipo.length})</button>`).join('') : '';
+    const chips = [['all', 'Todos']].concat(['Vídeo', 'Texto', 'Artigo', 'Livro', 'Filme', 'Atividade'].filter(t => t !== 'Livro' || todos.some(m => m.tipo === t)).map(t => [t, t === 'Texto' ? 'Textos' : t === 'Atividade' ? 'Atividades' : t + 's'])).map(([v, l]) => {
       const n = v === 'all' ? todos.length : todos.filter(m => m.tipo === v || (v === 'Texto' && m.tipo === 'Enciclopédia')).length;
       return `<button class="es-chip ${S.matFiltro === v ? 'on' : ''}" data-es="matfiltro" data-v="${esc(v)}">${esc(l)} (${n})</button>`;
     }).join('');
@@ -501,7 +506,7 @@
           <label class="es-label">Minhas anotações (ficam só neste aparelho)<textarea class="es-input" rows="3" data-es="notas" data-id="${esc(m.id)}" placeholder="Ideias, citações curtas, páginas...">${esc(notas)}</textarea></label></details>
       </div>`;
     }).join('') || '<div class="es-card es-center"><p class="es-muted">Nenhum material deste tipo.</p></div>';
-    return `<div class="es-card"><h2 class="es-h2">Biblioteca</h2><p class="es-muted">Vídeo-aulas, textos, artigos e livros sobre o que você está estudando. Separe material acadêmico, divulgação e ficção; uma obra artística contextualiza, mas não é evidência científica.</p><div class="es-chips">${chips}</div></div>
+    return `<div class="es-card"><h2 class="es-h2">Biblioteca</h2><p class="es-muted">Vídeo-aulas, textos, artigos, filmes e atividades sobre o que você está estudando, só fontes grátis, em português ou legendadas (exceção: 3 interativos visuais em inglês). Separe material acadêmico, divulgação e ficção; uma obra artística contextualiza, mas não é evidência científica.</p><div class="es-chips">${chips}</div>${chipsUn ? `<p class="es-muted">Unidade</p><div class="es-chips">${chipsUn}</div>` : ''}</div>
       ${itens}
       <div class="es-card"><h2 class="es-h2">Adicionar material seu</h2>
         <input class="es-input" id="nm-titulo" placeholder="Título" aria-label="Título">
@@ -650,6 +655,7 @@
     }
     else if (a === 'del-lig') { S.mapas[id].splice(parseInt(el.dataset.v, 10), 1); save(); render(); }
     else if (a === 'matfiltro') { S.matFiltro = el.dataset.v; save(); render(); }
+    else if (a === 'matun') { S.matUn = el.dataset.v; save(); render(); }
     else if (a === 'add-mat') {
       const g = k => document.getElementById(k).value.trim();
       if (!g('nm-titulo')) { toast('Escreva pelo menos o título.'); return; }
