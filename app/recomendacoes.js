@@ -47,8 +47,8 @@
       ${l === 'zh' && window.__escrita ? `<div class="es-card ec-atalho"><b>Como escrever os caracteres</b><p class="es-muted">Ordem dos traços com animação, treino com o dedo e como usar o teclado pinyin.</p>
         <div class="ec-bts"><button class="es-btn es-primary es-sm" data-ec-abrir="mao">✍️ À mão</button><button class="es-btn es-ghost es-sm" data-ec-abrir="teclado">⌨️ Pelo teclado</button></div></div>` : ''}
       ${blocoLista(l, true)}${notasGramatica(l)}
-      <div class="es-card"><b>Backup completo do app</b><p class="es-muted">Um arquivo com Idiomas (inglês e mandarim), Trilha, Libras, Recomendações e Universidade. Contém registros pessoais: guarde-o em local privado e não o publique.</p>
-        <div class="es-row"><button class="es-btn es-ghost es-sm" data-rc="backup">Salvar backup completo</button><button class="es-btn es-ghost es-sm" data-rc="restaurar">Restaurar backup</button></div></div>`;
+      <div class="es-card"><b>Cópia dos seus estudos</b><p class="es-muted">Inclui idiomas, Trilha, Libras e Universidade. Salve de vez em quando e guarde em lugar seguro.</p>
+        <div class="es-row"><button class="es-btn es-primary es-sm" data-rc="backup">Salvar cópia</button><button class="es-btn es-ghost es-sm" data-rc="restaurar">Recuperar de uma cópia</button></div></div>`;
   }
 
   document.addEventListener('click', ev => {

@@ -13,6 +13,10 @@
   validar) e a de Idiomas (que trocava sem cópia) saíram.
 - Migração Aula 001 → M01 passou para `app/migracoes.js` (mesmo comportamento), para valer também nos backups.
 - Núcleo: `congelar()` (nada é gravado depois de restaurar, até recarregar), `aviso()` e bloqueio silencioso.
+- Revisão de simplicidade (diretriz de 11/12, `docs/diretrizes.md`): textos simples ("Cópia dos seus estudos",
+  "Salvar cópia", "Recuperar de uma cópia"); recuperar **junta** automaticamente (nada do aparelho é apagado);
+  "Trocar", tabelas, migrações e motivos técnicos ficam em "Detalhes e opções avançadas"; erros explicados em uma frase;
+  janela que sobe de baixo no celular e fica centralizada no computador, botões de 48 px.
 
 ## Fase 1 · PR 2 — IDs permanentes e migração segura (11/12/2026)
 

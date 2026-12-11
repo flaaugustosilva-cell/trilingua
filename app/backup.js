@@ -351,17 +351,21 @@
   const N = g.UPNucleo;
   const rec = recuperar();
   if (N && N.aviso) {
-    if (rec.estado === 'desfeita') N.aviso('restauracao', rec.copia, 'Uma restauração de backup foi interrompida (o app fechou ou faltou espaço). Os registros voltaram ao estado anterior; nada se perdeu. Você pode tentar restaurar de novo.');
+    if (rec.estado === 'desfeita') N.aviso('restauracao', rec.copia, 'A última recuperação de cópia não terminou (o app foi fechado ou faltou espaço). Seus estudos voltaram a ser como antes; nada se perdeu. Você pode tentar de novo.');
     if (rec.estado === 'falhou') {
       // Não foi possível desfazer: as áreas não podem gravar por cima até resolver (docs/recuperacao.md).
       PRINCIPAIS.forEach(k => N.bloquear(k, 'restauração incompleta', true));
-      N.aviso('restauracao', rec.copia, 'Uma restauração de backup ficou incompleta e não pôde ser desfeita automaticamente. Para não perder nada, o app não vai salvar alterações até isso ser resolvido. Baixe a cópia e veja docs/recuperacao.md.');
+      N.aviso('restauracao', rec.copia, 'A última recuperação de cópia não terminou e não deu para desfazer sozinho. Para nada se perder, o app não vai salvar mudanças por enquanto. Toque em "Baixar cópia" e guarde o arquivo; depois peça ajuda (instruções em docs/recuperacao.md).');
     }
   }
 
   // ---------------------------------------------------------------- interface (só no navegador)
+  // Diretriz de simplicidade (docs/diretrizes.md): linguagem simples, decisões técnicas automáticas,
+  // só aparece o que depende do estudante; detalhes técnicos ficam em "Detalhes" (fechado).
+  // Decisão automática: recuperar = MESCLAR (nada deste aparelho é apagado; diferenças ficam guardadas).
+  // "Substituir" continua disponível dentro de "Detalhes", para quem quer voltar exatamente ao conteúdo do arquivo.
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const dataBR = iso => { if (!iso) return 'sem data'; const d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleString('pt-BR'); };
+  const dataBR = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
   function baixarTexto(texto, nome) {
     const d = g.document, a = d.createElement('a');
@@ -376,54 +380,113 @@
     return b;
   }
 
+  // Estilos da janela (próprios, para não depender do resto do app). Celular: folha que sobe de baixo; computador: centro.
+  const CSS = `#up-backup{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#up-backup .upb-caixa{background:#fff;color:#0f172a;border-radius:20px;max-width:480px;width:100%;max-height:90vh;overflow:auto;padding:22px 20px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#up-backup h2{margin:0 0 8px;font-size:20px;line-height:1.3}
+#up-backup p{margin:0 0 12px}
+#up-backup .upb-ok{display:flex;gap:10px;align-items:flex-start;background:#ecfdf5;color:#065f46;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:15px}
+#up-backup .upb-ruim{background:#fef2f2;color:#991b1b}
+#up-backup ul.upb-lista{margin:0 0 14px;padding-left:22px;list-style:disc}
+#up-backup ul.upb-lista li{margin:2px 0}
+#up-backup .upb-bts{display:flex;flex-direction:column-reverse;gap:8px;margin-top:6px}
+#up-backup button{border:0;border-radius:14px;padding:13px 16px;font:700 16px/1.2 inherit;cursor:pointer;min-height:48px}
+#up-backup .upb-pri{background:#4f46e5;color:#fff}
+#up-backup .upb-sec{background:#f1f5f9;color:#0f172a}
+#up-backup button:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+#up-backup details{margin:14px 0 4px;border-top:1px solid #e2e8f0;padding-top:10px;font-size:14px;color:#334155}
+#up-backup summary{cursor:pointer;font-weight:600;color:#475569;padding:4px 0}
+#up-backup table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 10px}
+#up-backup th{text-align:left;color:#64748b;font-weight:600}
+#up-backup td,#up-backup th{padding:2px 4px}
+#up-backup fieldset{border:1px solid #cbd5e1;border-radius:12px;padding:6px 12px 8px;margin:10px 0}
+#up-backup label{display:block;margin:6px 0}
+@media (min-width:640px){#up-backup{align-items:center}#up-backup .upb-bts{flex-direction:row;justify-content:flex-end}}`;
+
   function painel(titulo, corpoHtml) {
     const d = g.document;
     fechar();
+    if (!d.getElementById('upb-css')) { const st = d.createElement('style'); st.id = 'upb-css'; st.textContent = CSS; d.head.appendChild(st); }
     const fundo = d.createElement('div'); fundo.id = 'up-backup';
-    fundo.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px';
-    fundo.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="upb-tit" style="background:#fff;color:#0f172a;border-radius:18px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:18px;font:15px/1.45 system-ui,sans-serif">
-      <h2 id="upb-tit" style="margin:0 0 10px;font-size:18px">${esc(titulo)}</h2>${corpoHtml}</div>`;
+    fundo.innerHTML = `<div class="upb-caixa" role="dialog" aria-modal="true" aria-labelledby="upb-tit"><h2 id="upb-tit">${esc(titulo)}</h2>${corpoHtml}</div>`;
     d.body.appendChild(fundo);
+    const foco = fundo.querySelector('.upb-pri') || fundo.querySelector('button'); if (foco) foco.focus();
     return fundo;
   }
   function fechar() { const el = g.document && g.document.getElementById('up-backup'); if (el) el.remove(); }
-  const BTN = 'border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:14px';
-  const tabelaAreas = (areas, comResultado) => areas.map(a => {
-    const linhas = a.backup.map(([rot, v], i) => `<tr><td>${esc(rot)}</td><td>${(a.atual[i] || [, '—'])[1]}</td><td>${v}</td>${comResultado ? `<td>${(a.resultado[i] || [, '—'])[1]}</td>` : ''}</tr>`).join('');
-    const acao = { criar: 'será criada', substituir: 'será substituída', mesclar: 'será mesclada', 'sem mudança': 'sem mudança' }[a.acao];
-    return `<div class="upb-area" data-chave="${esc(a.chave)}" data-acao="${esc(a.acao)}" style="margin:10px 0"><b>${esc(a.nome)}</b> <small style="color:#475569">· ${acao}${a.conflitos ? ` · <span data-conflitos="${a.conflitos}">${a.conflitos} divergência(s) guardada(s) como conflito</span>` : ''}</small>
-      <table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:4px"><thead><tr style="text-align:left;color:#475569"><th></th><th>Aparelho</th><th>Backup</th>${comResultado ? '<th>Depois</th>' : ''}</tr></thead><tbody>${linhas}</tbody></table></div>`;
-  }).join('');
+  const botaoFechar = rotulo => `<div class="upb-bts"><button type="button" class="upb-sec" data-upb="fechar">${rotulo || 'Fechar'}</button></div>`;
+  function ligarFechar(el) { const b = el.querySelector('[data-upb="fechar"]'); if (b) b.onclick = fechar; }
 
-  function mostrarErros(erros) {
-    const el = painel('Este arquivo não pode ser restaurado', `<div data-upb="erros"><p>Nada foi alterado neste aparelho.</p><ul>${erros.slice(0, 12).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-upb="fechar" style="${BTN};background:#e2e8f0">Fechar</button></div>`);
-    el.querySelector('[data-upb="fechar"]').onclick = fechar;
+  // O que o arquivo tem, em frases curtas (só o que existe).
+  function frasesConteudo(analise) {
+    const r = analise.registros, f = [];
+    const u = r.up_universidade_v1;
+    if (u) { const n = Object.keys(u.un || {}).length; f.push(n ? `Universidade: registros de ${n} unidade${n === 1 ? '' : 's'}, revisões e anotações` : 'Universidade: cartões, anotações e preferências'); }
+    if (r.up_idiomas_v2) f.push('Idiomas: inglês e mandarim (palavras, revisões e XP)');
+    if (r.up_trilha_v1) f.push('Trilha de lições');
+    if (r.up_libras_v1) f.push('Libras');
+    if (r.up_recomendacoes_v1) f.push('Aulas e recomendações marcadas');
+    if (Object.keys(analise.copias).length) f.push('Cópias de segurança guardadas pelo app');
+    return f;
   }
 
+  // Erro técnico → frase simples. Os motivos técnicos ficam em "Detalhes".
+  function fraseErro(erros) {
+    const t = erros.join(' ');
+    if (/vazio|JSON válido|não contém um backup/.test(t)) return 'Este arquivo está danificado ou incompleto.';
+    if (/integridade/.test(t)) return 'Este arquivo foi modificado depois de salvo, então não é seguro usá-lo.';
+    if (/mais nova|mais novo|bancos/.test(t)) return 'Esta cópia foi feita numa versão mais nova do app. Recarregue a página para atualizar o app e tente de novo.';
+    if (/não reconhecido|não contém registros/.test(t)) return 'Este arquivo não é uma cópia do Universidade Pessoal.';
+    if (/formato antigo do TriLingua/.test(t)) return 'Esta cópia é de uma versão muito antiga do TriLingua e não pode ser usada aqui.';
+    return 'Este arquivo tem informações com problema e não pode ser usado.';
+  }
+  function mostrarErros(erros) {
+    const el = painel('Não deu para usar este arquivo', `<div data-upb="erros">
+      <p>${esc(fraseErro(erros))}</p>
+      <div class="upb-ok">✓ <span>Nada foi alterado. Seus estudos neste aparelho continuam como estavam.</span></div>
+      <details><summary>Detalhes</summary><ul class="upb-lista">${erros.slice(0, 12).map(e => `<li>${esc(e)}</li>`).join('')}</ul></details></div>${botaoFechar()}`);
+    ligarFechar(el);
+  }
+
+  const tabelaAreas = areas => areas.map(a => {
+    const linhas = a.backup.map(([rot, v], i) => `<tr><td>${esc(rot)}</td><td>${(a.atual[i] || [, '—'])[1]}</td><td>${v}</td><td>${(a.resultado[i] || [, '—'])[1]}</td></tr>`).join('');
+    const acao = { criar: 'será criada', substituir: 'será substituída', mesclar: 'será mesclada', 'sem mudança': 'sem mudança' }[a.acao];
+    return `<div class="upb-area" data-chave="${esc(a.chave)}" data-acao="${esc(a.acao)}"><b>${esc(a.nome)}</b> <small>· ${acao}${a.conflitos ? ` · <span data-conflitos="${a.conflitos}">${a.conflitos} diferença(s) guardada(s)</span>` : ''}</small>
+      <table><thead><tr><th></th><th>Aparelho</th><th>Arquivo</th><th>Depois</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  }).join('');
+
   function mostrarPrevia(analise) {
-    let modo = 'substituir';
-    const corpo = () => {
-      const p = planejar(analise, modo);
-      return { p, html: `<p style="margin:0 0 6px">Backup de <b>${dataBR(analise.criadoEm)}</b>${analise.tipo === 'completo' ? '' : ' (formato antigo)'}.</p>
-        ${analise.avisos.length ? `<ul style="color:#92400e;margin:6px 0">${analise.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-        ${analise.migracoes.length ? `<p data-upb="migracoes" style="margin:6px 0">Antes de entrar no aparelho, o backup será atualizado: ${analise.migracoes.map(esc).join('; ')}.</p>` : ''}
-        <fieldset style="border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;margin:10px 0"><legend style="font-weight:700">Como restaurar</legend>
-          <label style="display:block;margin:4px 0"><input type="radio" name="upb-modo" value="substituir" ${modo === 'substituir' ? 'checked' : ''}> <b>Substituir</b>: as áreas presentes no backup trocam as do aparelho. As demais áreas não mudam.</label>
-          <label style="display:block;margin:4px 0"><input type="radio" name="upb-modo" value="mesclar" ${modo === 'mesclar' ? 'checked' : ''}> <b>Mesclar</b>: junta os dois. Onde houver diferença, fica o que está no aparelho e a versão do backup é guardada como conflito, para você decidir depois.</label>
-        </fieldset>
-        <div data-upb="areas">${tabelaAreas(p.areas, true)}</div>
-        <p style="font-size:13px;color:#475569">Cópias de segurança no backup: ${p.copiasNovas} nova(s), ${p.copiasRepetidas} já presente(s). Nenhuma cópia do aparelho é apagada.</p>
-        <p style="font-size:13px;color:#475569">Antes de gravar, o app guarda uma cópia do que está no aparelho agora. Se algo falhar, tudo volta ao estado anterior.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px">
-          <button type="button" data-upb="baixar-atual" style="${BTN};background:#e2e8f0">Baixar backup do estado atual</button>
-          <button type="button" data-upb="cancelar" style="${BTN};background:#e2e8f0">Cancelar</button>
-          <button type="button" data-upb="confirmar" style="${BTN};background:#4f46e5;color:#fff" ${p.mudancas ? '' : 'disabled'}>${p.mudancas ? 'Restaurar' : 'Nada a mudar'}</button></div>` };
-    };
-    const el = painel('Restaurar backup', '<div data-upb="previa"></div>');
+    let modo = 'mesclar'; // automático e seguro: nada do aparelho é apagado
+    const el = painel('Recuperar seus estudos', '<div data-upb="previa"></div>');
     const caixa = el.querySelector('[data-upb="previa"]');
-    let plano;
-    const desenhar = () => { const c = corpo(); plano = c.p; caixa.innerHTML = c.html; };
+    let aberto = false;
+    const desenhar = () => {
+      const p = planejar(analise, modo);
+      const quando = dataBR(analise.criadoEm);
+      const conflitos = p.conflitos.length;
+      caixa.innerHTML = `<p>${quando ? `Cópia de <b>${esc(quando)}</b>. ` : ''}Ela tem:</p>
+        <ul class="upb-lista">${frasesConteudo(analise).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        ${p.mudancas ? `<div class="upb-ok">✓ <span>${modo === 'mesclar'
+          ? 'Nada do que está neste aparelho será apagado. O que estiver na cópia e faltar aqui será acrescentado.'
+          : 'Antes de trocar, o app guarda o que está neste aparelho. Você pode voltar atrás.'}</span></div>`
+          : '<div class="upb-ok">✓ <span>Tudo o que está nesta cópia já está neste aparelho. Não há nada para recuperar.</span></div>'}
+        ${conflitos ? `<p data-upb="aviso-diferencas">Algumas informações estão diferentes entre a cópia e este aparelho. Mantivemos as deste aparelho e guardamos as da cópia, sem perder nada.</p>` : ''}
+        <details data-upb="detalhes" ${aberto ? 'open' : ''}><summary>Detalhes e opções avançadas</summary>
+          ${analise.avisos.length ? `<ul class="upb-lista">${analise.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+          ${analise.migracoes.length ? `<p data-upb="migracoes">A cópia é de uma versão anterior e será atualizada automaticamente: ${analise.migracoes.map(esc).join('; ')}.</p>` : ''}
+          <div data-upb="areas">${tabelaAreas(p.areas)}</div>
+          <p>Cópias de segurança no arquivo: ${p.copiasNovas} nova(s), ${p.copiasRepetidas} já presente(s). Nenhuma cópia deste aparelho é apagada.
+          Antes de gravar, o estado atual fica guardado (up_pre_restauracao); se algo falhar, tudo volta ao que era.</p>
+          <fieldset><legend>Como recuperar</legend>
+            <label><input type="radio" name="upb-modo" value="mesclar" ${modo === 'mesclar' ? 'checked' : ''}> <b>Juntar</b> (recomendado): acrescenta o que falta e não apaga nada.</label>
+            <label><input type="radio" name="upb-modo" value="substituir" ${modo === 'substituir' ? 'checked' : ''}> <b>Trocar</b>: as áreas da cópia ficam exatamente como no arquivo. O estado atual fica guardado numa cópia de segurança.</label>
+          </fieldset>
+          <p><button type="button" class="upb-sec" data-upb="baixar-atual">Salvar antes uma cópia deste aparelho</button></p>
+        </details>
+        <div class="upb-bts"><button type="button" class="upb-sec" data-upb="cancelar">${p.mudancas ? 'Cancelar' : 'Fechar'}</button>
+          <button type="button" class="upb-pri" data-upb="confirmar" ${p.mudancas ? '' : 'disabled hidden'}>Recuperar</button></div>`;
+      caixa.querySelector('details').addEventListener('toggle', e => { aberto = e.target.open; });
+    };
     desenhar();
     caixa.addEventListener('change', e => { if (e.target.name === 'upb-modo') { modo = e.target.value; desenhar(); } });
     caixa.addEventListener('click', e => {
@@ -435,17 +498,18 @@
         if (r.ok) {
           // As áreas abertas têm os dados antigos na memória: nada mais é gravado nesta sessão e o app recarrega.
           if (N && N.congelar) N.congelar();
-          const msg = painel('Backup restaurado', `<p data-upb="sucesso">Os registros foram restaurados${r.copia ? ' e o estado anterior ficou guardado numa cópia de segurança' : ''}. O app vai recarregar.</p>`);
-          setTimeout(() => { try { g.location.reload(); } catch (e) {} }, 900);
-          return msg;
+          painel('Pronto!', '<p data-upb="sucesso">Seus estudos foram recuperados. O app vai recarregar em um instante.</p>');
+          setTimeout(() => { try { g.location.reload(); } catch (e) {} }, 1200);
+          return;
         }
-        const txt = r.etapa === 'copia' || r.etapa === 'diario'
-          ? 'Não há espaço para guardar a cópia de segurança antes de restaurar. Nada foi alterado. Baixe um backup do estado atual e libere espaço no navegador.'
-          : r.etapa === 'gravacao' && r.desfeito ? `A gravação falhou (${esc(r.erro)}). Tudo voltou ao estado anterior; nada foi perdido.`
-          : r.etapa === 'gravacao' ? `A gravação falhou (${esc(r.erro)}) e não foi possível desfazer tudo agora. Não feche o aviso sem baixar a cópia; ao reabrir, o app tentará desfazer de novo.`
-          : `Nada foi alterado: ${esc(r.erro)}.`;
-        const f = painel('A restauração não foi feita', `<p data-upb="falha" data-etapa="${esc(r.etapa)}">${txt}</p><div style="display:flex;justify-content:flex-end"><button type="button" data-upb="fechar" style="${BTN};background:#e2e8f0">Fechar</button></div>`);
-        f.querySelector('[data-upb="fechar"]').onclick = fechar;
+        const [titulo, txt] = r.etapa === 'copia' || r.etapa === 'diario'
+          ? ['Falta espaço neste aparelho', 'O navegador está sem espaço para guardar a cópia de segurança, então a recuperação não foi feita. Nada foi alterado.']
+          : r.etapa === 'gravacao' && r.desfeito ? ['Não deu para recuperar', 'Houve um problema ao gravar (provavelmente falta de espaço). Tudo voltou a ser como antes; nada foi perdido.']
+          : r.etapa === 'gravacao' ? ['A recuperação ficou incompleta', 'Houve um problema ao gravar e não foi possível desfazer agora. Feche e abra o app de novo: ele vai desfazer automaticamente. Seus dados anteriores estão guardados.']
+          : ['Não deu para recuperar', 'Nada foi alterado. Tente de novo.'];
+        const f = painel(titulo, `<p data-upb="falha" data-etapa="${esc(r.etapa)}">${txt}</p>
+          <details><summary>Detalhes</summary><p>Etapa: ${esc(r.etapa)}${r.erro ? ' · ' + esc(r.erro) : ''}</p></details>${botaoFechar()}`);
+        ligarFechar(f);
       }
     });
   }

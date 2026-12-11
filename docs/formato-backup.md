@@ -63,9 +63,10 @@ que abrir o arquivo consegue ler o conteúdo. Editar o arquivo à mão faz a ver
    (por exemplo, `srs` é objeto, históricos são listas, esquema da Universidade não é mais novo que o app).
    Qualquer problema recusa o arquivo inteiro, com a lista dos motivos.
 2. **Migração**: backups antigos são levados ao formato atual antes de qualquer comparação.
-3. **Prévia**: para cada área, as contagens no aparelho, no backup e como ficará depois; migrações que serão aplicadas;
+3. **Prévia**: em linguagem simples, o que a cópia tem e a garantia de que nada será apagado. Em "Detalhes": para cada área, as contagens no aparelho, no backup e como ficará depois; migrações que serão aplicadas;
    cópias novas e repetidas. Botão para baixar antes um backup do estado atual.
-4. **Escolha**:
+4. **Modo** (decisão automática, conforme `docs/diretrizes.md`): por padrão a recuperação **junta** (mescla), porque
+   não apaga nada do aparelho. *Trocar* (substituir) fica em "Detalhes e opções avançadas".
    - *Substituir*: as áreas presentes no backup trocam as do aparelho. Áreas ausentes do backup não mudam.
    - *Mesclar*: junta os dois. Listas e históricos são unidos sem repetir; itens com `id` são casados pelo `id`.
      Onde há diferença, **fica o que está no aparelho** e a versão do backup vai para `up_conflitos_restauracao`

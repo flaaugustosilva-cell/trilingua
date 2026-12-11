@@ -55,7 +55,7 @@ test('ciclo completo pela tela: salvar backup, restaurar num aparelho vazio, tod
 
   const v = await abrir({});
   await escolher(v.p, '[data-es="restaurar"]', caminho);
-  await v.p.waitForSelector('[data-upb="previa"] .upb-area');
+  await v.p.waitForSelector('[data-upb="previa"] .upb-area', { state: 'attached' });
   assert.equal(await v.p.locator('.upb-area').count(), CHAVES.length); // o app recém-aberto já grava padrões em algumas áreas
   await confirmarERecarregar(v.p);
   const st = await armazenado(v.p);
@@ -68,15 +68,19 @@ test('ciclo completo pela tela: salvar backup, restaurar num aparelho vazio, tod
   await v.ctx.close();
 });
 
-test('backup antigo da Universidade, restaurado pela área Idiomas: migrado antes de entrar', async () => {
+test('backup antigo da Universidade, restaurado pela área Idiomas com a opção avançada "Trocar": migrado antes de entrar', async () => {
   const antigo = { app: 'universidade-pessoal', exportadoEm: '2000-01-05T00:00:00.000Z', srs: { 'q:u001-e1:0': { ivl: 3, due: 4102444800000, reps: 5 } },
     un: {}, contrib: { 'AULA-001': [{ data: '2000-01-01', contribuicao: 'FICTICIO-A001' }] }, mapas: {}, pratica: {} };
   const { ctx, p, erros } = await abrir(FICTICIOS);
   await p.evaluate(() => { document.querySelector('#mode-switch [data-mode="idiomas"]').click(); });
   await p.click('#lang-nav [data-tab="lessons"]');
   await escolher(p, '[data-rc="restaurar"]', arquivo('antigo-universidade.json', JSON.stringify(antigo)));
-  await p.waitForSelector('[data-upb="migracoes"]');
+  await p.waitForSelector('[data-upb="migracoes"]', { state: 'attached' });
   assert.match(await p.textContent('[data-upb="migracoes"]'), /IDs permanentes/);
+  // Opção avançada: "Trocar" fica dentro de "Detalhes" (a decisão automática é juntar).
+  assert.equal(await p.isVisible('input[name="upb-modo"]'), false, 'escolha técnica escondida por padrão');
+  await p.click('[data-upb="detalhes"] summary');
+  await p.check('input[name="upb-modo"][value="substituir"]');
   await confirmarERecarregar(p);
   const st = await armazenado(p);
   const u = JSON.parse(st.up_universidade_v1);
@@ -106,7 +110,7 @@ test('arquivo corrompido ou alterado: mensagem clara e nada muda no aparelho', a
   await ctx.close();
 });
 
-test('mesclar pela tela: divergências guardadas como conflito, aparelho prevalece, nada some', async () => {
+test('recuperar pela tela junta automaticamente: divergências guardadas como conflito, aparelho prevalece, nada some', async () => {
   const doBackup = JSON.parse(JSON.stringify(FICTICIOS));
   doBackup.up_universidade_v1.srs['q:M01.U01:b1:p01'] = { ivl: 30, due: 1, reps: 9 };
   doBackup.up_universidade_v1.srs['q:M01.U01:b1:p02'] = { ivl: 1, due: 2, reps: 1 };
@@ -119,8 +123,10 @@ test('mesclar pela tela: divergências guardadas como conflito, aparelho prevale
   }, doBackup);
   await escolher(p, '[data-es="restaurar"]', arquivo('mesclar.json', b));
   await p.waitForSelector('[data-upb="previa"]');
-  await p.check('input[name="upb-modo"][value="mesclar"]');
-  await p.waitForSelector('.upb-area[data-chave="up_universidade_v1"] [data-conflitos="1"]');
+  // Juntar é automático: sem escolha técnica na tela principal.
+  assert.equal(await p.isChecked('input[name="upb-modo"][value="mesclar"]'), true);
+  await p.waitForSelector('[data-upb="aviso-diferencas"]');
+  await p.waitForSelector('.upb-area[data-chave="up_universidade_v1"] [data-conflitos="1"]', { state: 'attached' });
   await confirmarERecarregar(p);
   const st = await armazenado(p);
   const u = JSON.parse(st.up_universidade_v1);

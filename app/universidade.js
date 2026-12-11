@@ -649,9 +649,10 @@
         <button class="es-btn es-primary es-full" data-es="add-mat">Adicionar</button></div>
       ${viewBackup()}`;
   }
-  const viewBackup = () => `<div class="es-card"><h2 class="es-h2">Backup completo do app</h2><p class="es-muted">Um arquivo com tudo o que está salvo neste aparelho: Universidade, Idiomas (inglês e mandarim), Trilha, Libras, Recomendações e as cópias de segurança. Também restaura backups antigos da Universidade ou de Idiomas.</p>
-    <p class="es-muted">O arquivo contém seus registros pessoais e pode ser lido por quem o abrir: guarde-o em local privado e não o publique.</p>
-    <div class="es-row"><button class="es-btn es-ghost" data-es="backup">Salvar backup completo</button><button class="es-btn es-ghost" data-es="restaurar">Restaurar backup</button></div></div>`;
+  // Diretriz de simplicidade (docs/diretrizes.md): texto curto; detalhes técnicos ficam na janela de recuperação.
+  const viewBackup = () => `<div class="es-card"><h2 class="es-h2">Cópia dos seus estudos</h2><p class="es-muted">Tudo o que você fez no app fica só neste aparelho. Salve uma cópia de vez em quando: se trocar de aparelho ou algo der errado, é só recuperar.</p>
+    <div class="es-row"><button class="es-btn es-primary" data-es="backup">Salvar cópia</button><button class="es-btn es-ghost" data-es="restaurar">Recuperar de uma cópia</button></div>
+    <p class="es-muted" style="font-size:.8rem;margin-top:.5rem">A cópia tem suas anotações pessoais. Guarde em lugar seguro.</p></div>`;
 
   // ---------------------------------------------------------------- IDIOMAS: cartões extras na aba Aulas de Idiomas
   function minutosSemana(lang) {
@@ -802,7 +803,7 @@
     }
     else if (a === 'del-mat') { if (confirm('Excluir este material?')) { S.meusMateriais = S.meusMateriais.filter(m => m.id !== id); delete S.mat[id]; save(); render(); } }
     // Backup integral e restauração segura: app/backup.js (validação, prévia, substituir × mesclar, cópia prévia e reversão).
-    else if (a === 'backup') window.UPBackup.exportar().then(() => toast('Backup salvo na pasta de downloads.'), () => toast('Não consegui gerar o backup aqui.'));
+    else if (a === 'backup') window.UPBackup.exportar().then(() => toast('Cópia salva na pasta de downloads.'), () => toast('Não deu para salvar a cópia neste aparelho.'));
     else if (a === 'restaurar') window.UPBackup.escolherArquivo();
   });
   main.addEventListener('change', e => {
