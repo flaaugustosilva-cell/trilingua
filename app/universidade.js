@@ -12,7 +12,13 @@
   const T = window.__trilingua || {};
   const C = window.UP_CURRICULO || { modulos: [], percursos: [] };
   const CMP = window.UP_COMPLEMENTOS || { materiais: [], extensivo: {}, radicais: [] };
-  const UNIDADES = (window.UP_UNIDADES_LISTA || []).slice().sort((a, b) => a.codigo.localeCompare(b.codigo));
+  // Itens marcados "obsoleto": true continuam nos arquivos (o ID nunca é reutilizado e o histórico fica ligado a ele),
+  // mas saem das telas, dos cartões e dos exercícios.
+  const ativos = l => (l || []).filter(x => x && !x.obsoleto);
+  const UNIDADES = (window.UP_UNIDADES_LISTA || []).slice().sort((a, b) => a.codigo.localeCompare(b.codigo)).map(u => Object.assign({}, u, {
+    objetivos: ativos(u.objetivos),
+    etapas: ativos(u.etapas).map(e => Object.assign({}, e, { perguntas: ativos(e.perguntas), praticas: ativos(e.praticas), glossario: ativos(e.glossario) }))
+  }));
   const SIT = window.UP_SITUACAO || null;    // ponto de retomada
   const DOCS = window.UP_DOCUMENTOS || [];   // documentos de referência (versão e estado)
   const KEY = 'up_universidade_v1';
@@ -336,8 +342,10 @@
   function allCards() {
     const cards = [];
     // IDs permanentes (Fase 1): pergunta e termo têm "id" no arquivo da unidade; o build recusa ID faltando ou removido.
-    D.aulas.forEach(a => a.perguntas.forEach((p, i) => cards.push({ id: `q:${a.id}:${p.id || i}`, tipo: 'Pergunta', aulaId: a.id, frente: p.q, verso: p.a })));
-    D.glossario.forEach(g => cards.push({ id: g.id ? `g:${g.e.split(':')[0]}:${g.id}` : `g:${g.t}`, tipo: 'Termo', aulaId: g.e, frente: g.t, verso: g.d }));
+    // Sem ID não há cartão: nunca usar a posição ou o texto como alternativa silenciosa (o build já recusa isso).
+    const semId = o => { console.error('Item sem id permanente; cartão não criado', o); return false; };
+    D.aulas.forEach(a => a.perguntas.forEach(p => { if (p.id || semId(p)) cards.push({ id: `q:${a.id}:${p.id}`, tipo: 'Pergunta', aulaId: a.id, frente: p.q, verso: p.a }); }));
+    D.glossario.forEach(g => { if (g.id || semId(g)) cards.push({ id: `g:${g.e.split(':')[0]}:${g.id}`, tipo: 'Termo', aulaId: g.e, frente: g.t, verso: g.d }); });
     return cards;
   }
   const filtered = () => allCards().filter(c => S.filtro === 'all' || (S.filtro === 'perguntas' ? c.tipo === 'Pergunta' : S.filtro === 'termos' ? c.tipo === 'Termo' : c.aulaId === S.filtro));

@@ -120,6 +120,32 @@ test('depois de uma reversão: progresso feito com IDs antigos é convertido sem
   const u = JSON.parse((await st(p)).up_universidade_v1);
   assert.deepEqual(u.srs['q:M01.U01:b1:p01'], { ivl: 3, due: 1, reps: 2 }, 'o progresso novo não foi sobrescrito');
   assert.deepEqual(u.srs['q:M01.U01:b1:p02'], { ivl: 4, due: 3, reps: 3 }, 'o feito na versão antiga foi convertido');
-  assert.deepEqual(u.srsConflitos['q:M01.U01:b1:0'].valor, { ivl: 1, due: 2, reps: 1 }, 'o conflito ficou guardado');
+  assert.deepEqual(u.srsConflitos['q:M01.U01:b1:0'][0].valor, { ivl: 1, due: 2, reps: 1 }, 'o conflito ficou guardado');
+  await ctx.close();
+});
+
+test('item aposentado ("obsoleto") sai dos cartões, mas o progresso dele continua guardado', async () => {
+  const rota = { padrao: '**/dados/unidades/M01.U01.js*', fn: async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace('"id": "p01",', '"id": "p01", "obsoleto": true,') }); } };
+  const { ctx, p } = await abrir({ up_universidade_v1: ANTIGO_TXT }, { rota });
+  const r = await p.evaluate(() => ({ ids: window.__universidade.allCards().map(c => c.id), reps: JSON.parse(localStorage.getItem('up_universidade_v1')).srs['q:M01.U01:b1:p01'].reps }));
+  assert.ok(!r.ids.includes('q:M01.U01:b1:p01'));
+  assert.ok(r.ids.includes('q:M01.U01:b1:p02'));
+  assert.equal(r.reps, 2);
+  await ctx.close();
+});
+
+test('várias reversões seguidas: nada se perde e os conflitos se acumulam sem duplicar', async () => {
+  const { ctx, p } = await abrir({ up_universidade_v1: ANTIGO_TXT });
+  for (const reps of [10, 11, 10]) {
+    // a "versão anterior" grava progresso no ID antigo e o app novo é reaberto
+    await p.evaluate(rp => { const o = JSON.parse(localStorage.getItem('up_universidade_v1')); o.srs['q:M01.U01:b1:0'] = { ivl: 1, due: 1, reps: rp }; localStorage.setItem('up_universidade_v1', JSON.stringify(o)); }, reps);
+    await p.reload(); await p.waitForFunction(() => window.__universidade);
+  }
+  const s = await st(p), u = JSON.parse(s.up_universidade_v1);
+  assert.deepEqual(u.srs['q:M01.U01:b1:p01'], ANTIGO.srs['q:M01.U01:b1:0'], 'o progresso no ID novo nunca foi sobrescrito');
+  assert.deepEqual(u.srsConflitos['q:M01.U01:b1:0'].map(c => c.valor.reps), [10, 11]);
+  assert.equal(u.migracoes.filter(m => m.tipo === 'ids-permanentes').length, 3);
+  assert.equal(copias(s).length, 4, 'uma cópia prévia antes de cada uma das 4 migrações (estados diferentes)');
+  assert.deepEqual(u.contrib, ANTIGO.contrib);
   await ctx.close();
 });

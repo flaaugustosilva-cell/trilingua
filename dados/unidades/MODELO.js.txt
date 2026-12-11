@@ -14,15 +14,16 @@ UP.registrarUnidade({
 
   explicacao: '',                    // síntese auditada da unidade (o detalhe fica no caderno)
 
-  objetivos: [                       // objetivos da unidade; o domínio (NA, D0–D5) é registrado no app, por objetivo
-    { id: 'o1', texto: '...', essencial: true, meta: 'D3' }
-  ],
+  // Objetivos da unidade; o domínio (NA, D0–D5) é registrado no app, por objetivo. ESTE BLOCO É JSON.
+  // "id" permanente (o1, o2...): nunca muda nem é removido; para aposentar, use "obsoleto": true.
+  objetivos: [{ "id": "o1", "texto": "...", "essencial": true, "meta": "D3" }],
 
   // Blocos de aula: viram cartões (Revisar), exercícios (Praticar) e resumos (Aulas).
   // ESTE BLOCO É JSON (chaves e textos entre aspas duplas, sem comentários): o build confere os IDs nele.
   // IDs PERMANENTES: toda pergunta (p01, p02...), exercício (x01...) e termo (slug do termo) tem "id".
   // Depois de publicado, um ID nunca muda nem é removido; para mudar a ordem, só reordene os itens.
   // Pergunta nova ganha o próximo número livre. O build recusa ID faltando, repetido ou removido.
+  // Para aposentar um item (ou um bloco), marque "obsoleto": true e mantenha-o aqui: o ID não é reutilizado.
   etapas: [{
     "id": "b1", "nome": "Bloco 1", "titulo": "...",
     "ideia": "...",

@@ -1,24 +1,11 @@
 {
  "M01.U01": {
+  "_unidade": {
+   "blocos": [
+    "b1"
+   ]
+  },
   "b1": {
-   "perguntas": [
-    "p01",
-    "p02",
-    "p03",
-    "p04",
-    "p05"
-   ],
-   "praticas": [
-    "x01",
-    "x02",
-    "x03",
-    "x04",
-    "x05",
-    "x06",
-    "x07",
-    "x08",
-    "x09"
-   ],
    "glossario": [
     "ceticismo",
     "ciencia",
@@ -38,18 +25,13 @@
     "revisabilidade",
     "rotacao",
     "transparencia-na-ciencia"
-   ]
-  }
- },
- "M01.U02": {
-  "b1": {
+   ],
    "perguntas": [
     "p01",
     "p02",
     "p03",
     "p04",
-    "p05",
-    "p06"
+    "p05"
    ],
    "praticas": [
     "x01",
@@ -61,7 +43,16 @@
     "x07",
     "x08",
     "x09"
-   ],
+   ]
+  }
+ },
+ "M01.U02": {
+  "_unidade": {
+   "blocos": [
+    "b1"
+   ]
+  },
+  "b1": {
    "glossario": [
     "causalidade",
     "conhecimento-definicao-classica",
@@ -81,11 +72,51 @@
     "reprodutibilidade",
     "suspensao-do-julgamento",
     "verdade"
+   ],
+   "perguntas": [
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05",
+    "p06"
+   ],
+   "praticas": [
+    "x01",
+    "x02",
+    "x03",
+    "x04",
+    "x05",
+    "x06",
+    "x07",
+    "x08",
+    "x09"
    ]
   }
  },
  "M01.U03": {
+  "_unidade": {
+   "blocos": [
+    "b1"
+   ]
+  },
   "b1": {
+   "glossario": [
+    "afirmacao-empirica",
+    "afirmacao-estetica",
+    "afirmacao-metafisica-ou-religiosa",
+    "confirmacao",
+    "falseabilidade",
+    "hipotese",
+    "modelo-geocentrico",
+    "modelo-heliocentrico",
+    "opiniao",
+    "paradigma",
+    "previsao",
+    "refutacao",
+    "revisao",
+    "variavel-controlada"
+   ],
    "perguntas": [
     "p01",
     "p02",
@@ -103,22 +134,6 @@
     "x07",
     "x08",
     "x09"
-   ],
-   "glossario": [
-    "afirmacao-empirica",
-    "afirmacao-estetica",
-    "afirmacao-metafisica-ou-religiosa",
-    "confirmacao",
-    "falseabilidade",
-    "hipotese",
-    "modelo-geocentrico",
-    "modelo-heliocentrico",
-    "opiniao",
-    "paradigma",
-    "previsao",
-    "refutacao",
-    "revisao",
-    "variavel-controlada"
    ]
   }
  }

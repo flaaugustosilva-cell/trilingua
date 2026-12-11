@@ -18,9 +18,9 @@ jobs:
           node-version: 22
       - name: Instalar Playwright (só para os testes)
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
-      - name: Conferir que index.html e sw.js estão atualizados
+      - name: Conferir que index.html, sw.js e dados/ids-publicados.json estão atualizados
         run: |
           python3 fonte/build_app.py
-          git diff --exit-code index.html sw.js
+          git diff --exit-code index.html sw.js dados/ids-publicados.json
       - name: Testes automatizados
         run: npm test

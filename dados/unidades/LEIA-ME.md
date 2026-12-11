@@ -15,7 +15,9 @@ Regras (Documentos 02 e 03):
 - Correções da auditoria aumentam `versao` e entram em `auditoria`, sem apagar o histórico.
 - IDs permanentes: etapas, perguntas (`p01`...), exercícios (`x01`...), termos do glossário (slug do termo) e
   objetivos têm `id`. Depois de publicados, nunca mudam nem são removidos, porque o progresso salvo no aparelho
-  é ligado a eles. O build confere isso com `dados/ids-publicados.json` e recusa ID faltando, repetido ou removido.
+  é ligado a eles. O build confere isso com `dados/ids-publicados.json` e recusa ID faltando, inválido, repetido ou removido.
+  Para aposentar conteúdo, marque `"obsoleto": true` e mantenha o item: ele some das telas e o ID não é reutilizado.
+  Os blocos `etapas` e `objetivos` são JSON (aspas duplas). A tabela `dados/ids-legado.js` é protegida por impressão digital.
   `dados/ids-legado.js` é a tabela congelada que converte o progresso salvo com os IDs antigos (por posição).
 
 Use só a nomenclatura `Mxx.Uyy`. O caderno virtual tem uma seção por unidade em `fonte/caderno/mxx.md`.

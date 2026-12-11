@@ -8,6 +8,11 @@
 - Registro da Universidade ganha `esquema: 2`. Antes de migrar, cópia conferida em `up_pre_migracao:up_universidade_v1:<data>`;
   validação antes de substituir; conflito nunca sobrescreve (fica em `srsConflitos`); relatório em `migracoes`.
 - `fonte/build_app.py` recusa ID faltando, repetido ou removido (`dados/ids-publicados.json`, cumulativo).
+- Revisão do GPT (11/12): conflitos sucessivos guardados em lista (data, origem, valor existente), sem duplicar; validação
+  confere conflitos e histórico anteriores. Build também exige ID de blocos e objetivos, recusa colisão de identificador
+  completo, protege a tabela congelada por impressão digital e aceita `"obsoleto": true` para aposentar sem reutilizar ID.
+  O app não cria cartão sem ID (sem alternativa posicional). CI confere `dados/ids-publicados.json`.
+  Procedimento de recuperação em `docs/recuperacao.md`.
 
 ## Fase 1 · PR 1 — Linha de base e proteção imediata dos dados (11/12/2026)
 

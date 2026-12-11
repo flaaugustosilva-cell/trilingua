@@ -55,7 +55,12 @@ test('conflito: ID novo já tem progresso; nada é sobrescrito e o antigo fica g
   a.srs['q:M01.U01:b1:p01'] = { ivl: 30, due: 999, reps: 7 }; // progresso feito na versão nova
   const { estado, relatorio } = M.idsPermanentes(a, L);
   assert.deepEqual(copia(estado.srs['q:M01.U01:b1:p01']), { ivl: 30, due: 999, reps: 7 });
-  assert.deepEqual(copia(estado.srsConflitos['q:M01.U01:b1:0']), { valor: { ivl: 3, due: 100, reps: 2 }, idNovo: 'q:M01.U01:b1:p01' });
+  const c = copia(estado.srsConflitos['q:M01.U01:b1:0']);
+  assert.equal(c.length, 1);
+  assert.deepEqual(c[0].valor, { ivl: 3, due: 100, reps: 2 });
+  assert.equal(c[0].idNovo, 'q:M01.U01:b1:p01');
+  assert.deepEqual(c[0].existenteNoIdNovo, { ivl: 30, due: 999, reps: 7 });
+  assert.ok(c[0].em && c[0].origem);
   assert.equal(relatorio.conflitos, 1);
   assert.equal(M.validarIds(a, estado, L).length, 0);
 });
@@ -81,4 +86,33 @@ test('a tabela de IDs antigos é congelada e consistente', () => {
   assert.equal(L.origem, '90aa013');
   assert.equal(new Set(valores).size, valores.length, 'sem dois IDs antigos para o mesmo novo');
   assert.equal(Object.keys(L.mapa).length, 66);
+});
+
+test('reversões sucessivas: conflitos diferentes do mesmo cartão são todos guardados, sem duplicar', () => {
+  // ciclo 1: migra
+  let e = M.idsPermanentes({ srs: { 'q:M01.U01:b1:0': { ivl: 1, due: 1, reps: 1 } } }, L, 't1').estado;
+  const historico = [];
+  // ciclos 2 a 4: a versão anterior grava de novo o ID antigo com valores diferentes; a nova migra outra vez
+  const versoes = [{ ivl: 2, due: 2, reps: 2 }, { ivl: 3, due: 3, reps: 3 }, { ivl: 2, due: 2, reps: 2 }];
+  versoes.forEach((v, i) => {
+    const antes = copia(e); antes.srs['q:M01.U01:b1:0'] = v;
+    const r = M.idsPermanentes(antes, L, 't' + (i + 2));
+    assert.equal(M.validarIds(antes, r.estado, L).length, 0, 'validação inclui conflitos e histórico anteriores');
+    historico.push(r.relatorio.conflitos);
+    e = r.estado;
+  });
+  const lista = copia(e.srsConflitos['q:M01.U01:b1:0']);
+  assert.deepEqual(lista.map(x => x.valor.reps), [2, 3], 'as duas versões diferentes ficaram; a repetida não duplicou');
+  assert.deepEqual(lista.map(x => x.em), ['t2', 't3'], 'cada uma com a data da migração que a guardou');
+  assert.deepEqual(historico, [1, 1, 0]);
+  assert.deepEqual(copia(e.srs['q:M01.U01:b1:p01']), { ivl: 1, due: 1, reps: 1 }, 'o progresso no ID novo nunca foi sobrescrito');
+  assert.equal(e.migracoes.length, 3, 'histórico de migrações preservado e acrescido');
+});
+
+test('validação acusa conflito anterior perdido e histórico de migrações alterado', () => {
+  const antes = { srs: {}, srsConflitos: { 'q:M01.U01:b1:0': [{ valor: { reps: 9 }, idNovo: 'q:M01.U01:b1:p01', em: 't', origem: 'o' }] }, migracoes: [{ tipo: 'x' }] };
+  const depois = { srs: {}, srsConflitos: {}, migracoes: [] };
+  const erros = M.validarIds(antes, depois, L);
+  assert.ok(erros.some(e => e.startsWith('conflito anterior perdido')));
+  assert.ok(erros.includes('histórico de migrações alterado'));
 });

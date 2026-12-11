@@ -70,3 +70,4 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `testes/` | Testes automatizados, só com dados fictícios (`npm test`; ver `testes/LEIA-ME.md`) |
 | `docs/linha-de-base-90aa013.md` | Linha de base da Fase 1 |
 | `CHANGELOG.md` | Histórico de mudanças |
+| `docs/recuperacao.md` | Como reverter o código e como recuperar dados (são coisas diferentes) |
