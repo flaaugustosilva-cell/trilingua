@@ -21,7 +21,8 @@
   const NEW_PER_DAY = 10;
   const NAV_ON = 'es-nav-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50/80';
   const NAV_OFF = 'es-nav-btn flex flex-col items-center justify-center min-h-[52px] rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800';
-  const TABS = ['curriculo', 'revisar', 'praticar', 'aulas', 'materiais'];
+  const TABS = ['caderno', 'exercicios', 'aulas', 'materiais'];
+  const CAD = window.UP_CADERNO || { modulos: {}, unidades: {}, autores: [], resumos: {} };
   const STATUS = ['Quero ver', 'Em andamento', 'Concluído'];
   const TIPOS = ['Vídeo', 'Texto', 'Artigo', 'Livro', 'Enciclopédia', 'Filme', 'Atividade'];
   const META_SEMANA = { en: 140, zh: 70 }; // minutos por semana (Bloco C do plano de idiomas)
@@ -98,7 +99,7 @@
   const faixa = p => p >= 85 ? ['Muitos acertos', 'es-b4'] : p >= 60 ? ['Acertos parciais', 'es-b3'] : ['Rever o conteúdo', 'es-b2'];
 
   // ---------------------------------------------------------------- estado (com migração da versão de teste)
-  const S = { mode: 'estudos', tab: 'curriculo', filtro: 'all', srs: {}, newByDay: { date: '', n: 0 }, mat: {}, meusMateriais: [], matFiltro: 'all',
+  const S = { mode: 'estudos', tab: 'caderno', exSub: 'praticar', filtro: 'all', srs: {}, newByDay: { date: '', n: 0 }, mat: {}, meusMateriais: [], matFiltro: 'all',
     pratica: {}, mapas: {}, vertentes: {}, vozVariada: false, un: {}, unAberta: '', modAberto: 'M01', contrib: {} };
   try {
     let raw = localStorage.getItem(KEY);
@@ -123,7 +124,11 @@
     if (S.contrib['AULA-001']) { (S.contrib['M01.U01'] = S.contrib['M01.U01'] || []).push(...S.contrib['AULA-001']); delete S.contrib['AULA-001']; mudou = true; }
     if (mudou) S.migracoes = (S.migracoes || []).concat([{ em: new Date().toISOString(), de: 'Aula 001', para: 'M01.U01–U03' }]);
   })();
-  if (!TABS.includes(S.tab)) S.tab = 'curriculo';
+  // 11/12/2026: a Universidade passou a ter 4 áreas (Caderno, Exercícios, Aulas, Biblioteca).
+  if (S.tab === 'curriculo') S.tab = 'caderno';
+  if (S.tab === 'revisar' || S.tab === 'praticar') { S.exSub = S.tab; S.tab = 'exercicios'; }
+  if (!['praticar', 'revisar', 'atividades'].includes(S.exSub)) S.exSub = 'praticar';
+  if (!TABS.includes(S.tab)) S.tab = 'caderno';
   if (S.mode !== 'idiomas') S.mode = 'estudos';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   window.__esVozVariada = !!S.vozVariada;
@@ -217,7 +222,6 @@
         <p class="es-muted">Tempos flexíveis; não há prazo rígido para concluir uma unidade. Avance pelo domínio, não pelo calendário.</p></details></div>`;
   }
   function viewCurriculo() {
-    if (S.unAberta && unidadeDoc(S.unAberta)) return viewUnidade(S.unAberta);
     const m01 = C.modulos[0] || {};
     const recebidas = UNIDADES.length, total = C.modulos.reduce((n, m) => n + m.unidades.length, 0);
     const mods = C.modulos.map(m => {
@@ -243,15 +247,14 @@
       <div class="es-card"><details class="es-details"><summary>Níveis de domínio (NA, D0–D5)</summary>
         <div class="es-mini">${NIVEIS.map(([c, n, d]) => `<div class="es-mrow"><div><b>${c} — ${n}</b><small>${d}</small></div></div>`).join('')}</div>
         <p class="es-muted">Rubrica operacional proposta, não escala psicométrica validada. XP, tempo e percentual de acertos não comprovam domínio.</p></details></div>
-      ${viewDocumentos()}
-      ${viewBackup()}`;
+      ${viewDocumentos()}`;
   }
-  function viewUnidade(cod) {
+  function viewUnidade(cod, semCab) {
     const doc = unidadeDoc(cod), cont = unidadeConteudo(cod), r = S.un[cod] || { aval: {}, revisoes: [] }, [st, cls] = situacao(cod);
-    const voltar = `<button class="es-btn es-ghost es-sm" data-es="fechar-un">← Voltar ao currículo</button>`;
+    const voltar = `<button class="es-btn es-ghost es-sm" data-es="fechar-un">← Voltar ao caderno</button>`;
     const cab = `<div class="es-card"><div class="es-row es-between"><span class="es-tag">${cod}</span><span class="es-badge ${cls}">${st}</span></div>
       <h2 class="es-h3">${esc(doc.titulo)}</h2><p class="es-muted">${esc(doc.modulo.codigo)} · ${esc(doc.modulo.titulo)}</p><p class="es-text">${esc(doc.temas)}</p>${voltar}</div>`;
-    if (!cont) return `${cab}<div class="es-card es-center"><p class="es-big">Conteúdo ainda não recebido</p>
+    if (!cont) return `${semCab ? '' : cab}<div class="es-card es-center"><p class="es-big">Conteúdo ainda não recebido</p>
       <p class="es-muted">Esta unidade entra no app quando o registro dela for enviado. O app não cria conteúdo por conta própria.</p></div>
       ${viewCompletude(null)}${viewContrib(cod)}`;
     const meta = cont.metaDominio || 'D3';
@@ -285,14 +288,14 @@
       : `<p class="es-muted">Quando todos os objetivos essenciais atingirem a meta, sem erro crítico, registre a conclusão. As revisões ficam agendadas a partir da data real.</p>
         <input class="es-input" type="date" id="cc-d" value="${today()}" aria-label="Data da conclusão">
         <button class="es-btn ${okMeta === 'Meta alcançada' ? 'es-primary' : 'es-ghost'} es-full" data-es="concluir">Registrar conclusão da unidade</button>`;
-    return `${cab}
+    return `${semCab ? '' : cab}
       ${viewCompletude(cont)}
       ${cont.explicacao ? `<div class="es-card"><h2 class="es-h2">Explicação</h2><p class="es-text">${esc(cont.explicacao)}</p></div>` : ''}
       ${cont.retomada ? `<div class="es-card es-flash"><h2 class="es-h2">Ponto de retomada</h2><p class="es-text">${esc(cont.retomada)}</p></div>` : ''}
       <div class="es-card"><h2 class="es-h2">Objetivos e domínio</h2><p class="es-muted">Meta da unidade definida antes da avaliação: ${meta}. Um erro essencial não é compensado pela média dos acertos.</p>${objs || '<p class="es-muted">Nenhum objetivo registrado no conteúdo desta unidade.</p>'}</div>
       ${etapas.length ? `<div class="es-card"><h2 class="es-h2">Blocos de aula (${etapas.length})</h2><div class="es-mini">${etapas.map(a => `<div class="es-mrow"><div><b>${esc(a.etapa)} — ${esc(a.titulo)}</b><small>${a.perguntas.length} perguntas · ${(D.praticas[a.id] || []).length} exercícios</small></div>
         <div class="es-row"><button class="es-btn es-ghost es-sm" data-es="revisar-etapa" data-v="${esc(a.id)}">Revisar</button>${D.praticas[a.id] ? `<button class="es-btn es-ghost es-sm" data-es="pratica" data-v="${esc(a.id)}">Praticar</button>` : ''}</div></div>`).join('')}</div>
-        <button class="es-btn es-ghost es-sm" data-es="ir-aulas">Ver resumos nas Aulas</button></div>` : ''}
+        <button class="es-btn es-ghost es-sm" data-es="ir-aulas">Ver a aula</button></div>` : ''}
       ${voc.length ? `<div class="es-card"><h2 class="es-h2">Vocabulário PT · EN · 中文</h2><div class="es-mini">${voc.map(v => `<div class="es-mrow"><div><b>${esc(v.pt)}</b><small>${esc(v.en)} · <span class="hanzi-font">${esc(v.zh)}</span> ${esc(v.pinyin || '')}</small></div></div>`).join('')}</div>
         <p class="es-muted">Estas palavras também aparecem na área Idiomas, na aula ${esc(cod)}.</p></div>` : ''}
       ${cont.idiomasAula ? `<div class="es-card"><h2 class="es-h2">Inglês e mandarim desta unidade</h2><p class="es-muted">Vocabulário e frases em PT · EN · 中文 ficam na área Idiomas.</p><button class="es-btn es-ghost es-full" data-es="ir-idiomas" data-v="${esc(cont.idiomasAula)}">Praticar em Idiomas</button></div>` : ''}
@@ -439,6 +442,128 @@
     render(); window.scrollTo(0, 0);
   }
 
+
+  // ---------------------------------------------------------------- CADERNO VIRTUAL
+  const TIPO_COR = { conceito: ['#eef2ff', '#6366f1'], autor: ['#fef3c7', '#d97706'], unidade: ['#dcfce7', '#16a34a'], alerta: ['#fee2e2', '#dc2626'], obra: ['#e0f2fe', '#0284c7'] };
+  function quebrar(t, n) {
+    const out = []; let l = '';
+    String(t).split(/\s+/).forEach(w => { if ((l + ' ' + w).trim().length > n && l) { out.push(l); l = w; } else l = (l + ' ' + w).trim(); });
+    if (l) out.push(l); return out;
+  }
+  // Mapa conceitual e relacional: nós em grade de 3 colunas; setas com o nome da relação.
+  function svgMapa(mapa, titulo) {
+    if (!mapa || !(mapa.nos || []).length) return '';
+    const W = 360, CW = 120, RH = 100, BW = 108, LH = 13;
+    const pos = {};
+    mapa.nos.forEach(n => { const linhas = quebrar(n.t, 16); const h = linhas.length * LH + 12; pos[n.id] = { x: n.c * CW + CW / 2, y: n.r * RH + 34, w: BW, h, linhas, n }; });
+    const H = Math.max(...Object.values(pos).map(p => p.y + p.h / 2)) + 16;
+    const borda = (p, dx, dy) => { const tx = dx ? (p.w / 2) / Math.abs(dx) : Infinity, ty = dy ? (p.h / 2 + 3) / Math.abs(dy) : Infinity, t = Math.min(tx, ty); return [p.x + dx * t, p.y + dy * t]; };
+    // Rótulo no ponto da seta que não cobre caixas nem outros rótulos; se não couber, fica só na lista abaixo do mapa.
+    const caixas = Object.values(pos).map(p => [p.x - p.w / 2 - 2, p.y - p.h / 2 - 2, p.x + p.w / 2 + 2, p.y + p.h / 2 + 2]), rotulos = [];
+    const bate = (r, q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1];
+    const linhas = [], textos = [];
+    (mapa.arestas || []).forEach(([a, b, rot]) => {
+      const A = pos[a], B = pos[b]; if (!A || !B) return;
+      const dx = B.x - A.x, dy = B.y - A.y;
+      const [x1, y1] = borda(A, dx, dy), [x2, y2] = borda(B, -dx, -dy);
+      linhas.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#seta)"/>`);
+      if (!rot) return;
+      const lw = String(rot).length * 4.7 + 6;
+      for (const t of [0.5, 0.38, 0.62, 0.28, 0.72]) {
+        const mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t, r = [mx - lw / 2, my - 7, mx + lw / 2, my + 6];
+        if (r[0] < 0 || r[2] > W || caixas.some(c => bate(r, c)) || rotulos.some(c => bate(r, c))) continue;
+        rotulos.push(r);
+        textos.push(`<rect x="${r[0].toFixed(1)}" y="${r[1].toFixed(1)}" width="${lw.toFixed(1)}" height="13" rx="3" fill="#fff" opacity=".95"/><text x="${mx.toFixed(1)}" y="${(my + 3).toFixed(1)}" font-size="9" text-anchor="middle" fill="#475569" font-style="italic">${esc(rot)}</text>`);
+        break;
+      }
+    });
+    const arestas = linhas.join('') + textos.join('');
+    const nome = id => { const n = mapa.nos.find(x => x.id === id); return n ? n.t : id; };
+    const lista = `<details class="es-details"><summary>Ler as relações do mapa (${(mapa.arestas || []).length})</summary><ul class="es-rel">${(mapa.arestas || []).map(([a, b, rot]) => `<li><b>${esc(nome(a))}</b> → <i>${esc(rot || '')}</i> → <b>${esc(nome(b))}</b></li>`).join('')}</ul></details>`;
+    const nos = Object.values(pos).map(p => { const [f, st] = TIPO_COR[p.n.tipo] || TIPO_COR.conceito;
+      return `<g><rect x="${p.x - p.w / 2}" y="${(p.y - p.h / 2).toFixed(1)}" width="${p.w}" height="${p.h}" rx="9" fill="${f}" stroke="${st}" stroke-width="1.3"/>`
+        + p.linhas.map((l, i) => `<text x="${p.x}" y="${(p.y - p.h / 2 + 16 + i * LH).toFixed(1)}" font-size="10.5" text-anchor="middle" fill="#0f172a" font-weight="${p.n.tipo === 'unidade' ? 700 : 600}">${esc(l)}</text>`).join('') + '</g>'; }).join('');
+    return `<figure class="es-mapa-svg"><svg viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="${esc(titulo || 'Mapa conceitual')}" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker></defs>${arestas}${nos}</svg>
+      <figcaption><span class="es-leg" style="--c:#6366f1">conceito</span><span class="es-leg" style="--c:#d97706">autor</span><span class="es-leg" style="--c:#16a34a">unidade</span><span class="es-leg" style="--c:#dc2626">atenção</span></figcaption></figure>${lista}`;
+  }
+  const autoresDe = cod => (CAD.autores || []).filter(a => (a.un || []).includes(cod));
+  const ORIGEM = { aula: 'citado na aula', pesquisa: 'da pesquisa complementar', claude: 'sugestão do Claude' };
+  const viewAutores = lista => `<div class="es-terms">${lista.map(a => `<div class="es-term"><b>${esc(a.nome)}${a.datas ? ` <small class="es-muted">(${esc(a.datas)})</small>` : ''}</b><span>${esc(a.ideia)}</span><small>Obras: ${a.obras.map(esc).join('; ')}</small><small>${(a.un || []).join(' · ')} · ${esc(ORIGEM[a.origem] || '')}</small></div>`).join('')}</div>`;
+  const materiaisDe = cod => D.materiais.filter(m => (m.etapas || []).some(e => e.startsWith(cod + ':')));
+  function viewMeuMapa(cod) {
+    return D.aulas.filter(a => a.unidade === cod).map(a => {
+      const termos = D.glossario.filter(g => g.e === a.id).map(g => g.t); if (termos.length < 2) return '';
+      const mapa = S.mapas[a.id] || [], opts = termos.map(t => `<option>${esc(t)}</option>`).join('');
+      return `<details class="es-details" ${mapa.length ? 'open' : ''}><summary>Meu mapa (${mapa.length} ligações)</summary>
+        <p class="es-muted">Ligue dois conceitos e escreva a relação. Montar o próprio mapa fixa mais do que olhar um pronto.</p>
+        ${mapa.length ? `<ul class="es-links">${mapa.map((l, i) => `<li><span><b>${esc(l.a)}</b> → <i>${esc(l.r)}</i> → <b>${esc(l.b)}</b></span><button class="es-x" data-es="del-lig" data-id="${esc(a.id)}" data-v="${i}" aria-label="Apagar ligação">✕</button></li>`).join('')}</ul>` : ''}
+        <div class="es-mapform"><select class="es-input" id="ma-${esc(a.id)}" aria-label="Conceito A">${opts}</select>
+          <input class="es-input" id="mr-${esc(a.id)}" placeholder="relação (ex.: é corrigida por)" aria-label="Relação">
+          <select class="es-input" id="mb-${esc(a.id)}" aria-label="Conceito B">${opts}</select>
+          <button class="es-btn es-ghost es-full" data-es="add-lig" data-id="${esc(a.id)}">Adicionar ligação</button></div></details>`;
+    }).join('');
+  }
+  function viewCaderno() {
+    if (S.unAberta && unidadeDoc(S.unAberta)) return CAD.unidades[S.unAberta] ? viewCadernoUnidade(S.unAberta) : viewUnidade(S.unAberta);
+    const mod = C.modulos[0] || { codigo: 'M01', unidades: [] }, cm = (CAD.modulos || {})[mod.codigo] || {};
+    const unid = mod.unidades.map(u => { const [st, cls] = situacao(u.codigo), tem = !!CAD.unidades[u.codigo];
+      return `<button class="es-urow" data-es="abrir-un" data-v="${u.codigo}"><div><b>${u.codigo} ${esc(u.titulo)}</b><small>${tem ? 'Resumo, mapa, autores e obras' : 'Conteúdo ainda não recebido'}</small></div><span class="es-badge ${cls}">${st}</span></button>`; }).join('');
+    const autores = (CAD.autores || []).filter(a => (a.un || []).some(c => c.startsWith(mod.codigo + '.')));
+    const termos = D.glossario.map(g => `<li class="es-term" data-busca="${esc((g.t + ' ' + g.d).toLowerCase())}"><b>${esc(g.t)}</b><span>${esc(g.d)}</span><small>${esc(etapaLabel(g.e))}</small></li>`).join('');
+    return `${viewRetomada()}
+      <div class="es-card"><div class="es-row es-between"><span class="es-tag">${esc(mod.codigo)}</span><span class="es-muted">Caderno virtual</span></div>
+        <h2 class="es-h3">${esc(mod.titulo || cm.titulo || '')}</h2>
+        ${(cm.sintese || []).map(p => `<p class="es-text">${esc(p)}</p>`).join('')}</div>
+      ${cm.mapa ? `<div class="es-card"><h2 class="es-h2">Mapa do módulo: como as unidades se ligam</h2><p class="es-muted">Mapa conceitual e relacional proposto pelo Claude a partir das aulas. Setas dizem a relação.</p>${svgMapa(cm.mapa, 'Mapa integrado do ' + mod.codigo)}</div>` : ''}
+      <div class="es-card"><h2 class="es-h2">Unidades</h2><div class="es-mini">${unid}</div></div>
+      ${autores.length ? `<div class="es-card"><details class="es-details"><summary>Autores e obras do módulo (${autores.length})</summary>${viewAutores(autores)}</details></div>` : ''}
+      ${(cm.atencao || []).length || (cm.questoes || []).length ? `<div class="es-card"><h2 class="es-h2">Para não esquecer</h2>${(cm.atencao || []).length ? `<ul class="es-list">${cm.atencao.map(t => `<li class="es-term es-warn"><span>${esc(t)}</span></li>`).join('')}</ul>` : ''}
+        ${(cm.questoes || []).length ? `<details class="es-details"><summary>Questões em aberto na pesquisa (${cm.questoes.length})</summary><ul>${cm.questoes.map(q => `<li>${esc(q)}</li>`).join('')}</ul></details>` : ''}</div>` : ''}
+      <div class="es-card"><h2 class="es-h2">Glossário (${D.glossario.length} termos)</h2>
+        <input class="es-input" type="search" data-es="busca" placeholder="Procurar termo ou palavra..." aria-label="Procurar no glossário">
+        <ul class="es-terms">${termos}</ul><p class="es-muted es-none" hidden>Nenhum termo encontrado.</p></div>
+      <div class="es-card"><a class="es-btn es-ghost es-full" href="${esc(D.cadernoUrl)}" target="_blank" rel="noopener">Abrir a versão para leitura e impressão</a></div>
+      <div class="es-card"><details class="es-details"><summary>Currículo completo, domínio e documentos</summary>${viewCurriculo()}</details></div>
+      ${viewBackup()}`;
+  }
+  function viewCadernoUnidade(cod) {
+    const doc = unidadeDoc(cod), cu = CAD.unidades[cod], [st, cls] = situacao(cod), aulas = D.aulas.filter(a => a.unidade === cod);
+    const obras = materiaisDe(cod).filter(m => CAD.resumos[m.id]);
+    const autores = autoresDe(cod);
+    return `<div class="es-card"><div class="es-row es-between"><span class="es-tag">${cod}</span><span class="es-badge ${cls}">${st}</span></div>
+        <h2 class="es-h3">${esc(doc.titulo)}</h2><p class="es-muted">${esc(doc.modulo.codigo)} · ${esc(doc.modulo.titulo)}${aulas[0] ? ' · ' + esc(aulas[0].area) : ''}</p>
+        <div class="es-row"><button class="es-btn es-ghost es-sm" data-es="fechar-un">← Caderno do ${esc(doc.modulo.codigo)}</button>${aulas[0] ? `<button class="es-btn es-ghost es-sm" data-es="ir-aulas">Ver a aula</button>` : ''}${(unidadeConteudo(cod) || {}).idiomasAula ? `<button class="es-btn es-ghost es-sm" data-es="ir-idiomas" data-v="${esc(unidadeConteudo(cod).idiomasAula)}">EN · 中文 desta unidade</button>` : ''}</div></div>
+      <div class="es-card"><h2 class="es-h2">O mais importante</h2><ol class="es-ol">${(cu.essencial || []).map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>
+      ${(cu.conceitos || []).length ? `<div class="es-card"><h2 class="es-h2">Conceitos</h2><div class="es-terms">${cu.conceitos.map(([t, d]) => `<div class="es-term"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div></div>` : ''}
+      ${cu.mapa ? `<div class="es-card"><h2 class="es-h2">Mapa conceitual e relacional</h2><p class="es-muted">Proposto pelo Claude a partir da aula e das obras. Inclui autores e a ligação com outras unidades.</p>${svgMapa(cu.mapa, 'Mapa de ' + cod)}${viewMeuMapa(cod)}</div>` : ''}
+      ${autores.length ? `<div class="es-card"><h2 class="es-h2">Autores e obras (${autores.length})</h2>${viewAutores(autores)}</div>` : ''}
+      ${obras.length ? `<div class="es-card"><h2 class="es-h2">Resumos das obras (${obras.length})</h2><p class="es-muted">Feitos a partir do resumo publicado e de trechos consultados. Não substituem a leitura.</p>
+        ${obras.map(m => `<details class="es-details"><summary>${esc(m.titulo)}</summary><p class="es-muted">${esc(m.autor || '')}${m.ano ? ' · ' + esc(m.ano) : ''} · ${esc(m.tipo || '')}${m.natureza ? ' · ' + esc(m.natureza) : ''}</p><p class="es-text">${esc(CAD.resumos[m.id])}</p><div class="es-row">${matLink(m)}</div></details>`).join('')}</div>` : ''}
+      ${(cu.atencao || []).length ? `<div class="es-card"><h2 class="es-h2">Pontos de atenção</h2><ul class="es-list">${cu.atencao.map(t => `<li class="es-term es-warn"><span>${esc(t)}</span></li>`).join('')}</ul></div>` : ''}
+      ${(cu.ligacoes || []).length ? `<div class="es-card"><h2 class="es-h2">Ligação com outras unidades</h2><div class="es-mini">${cu.ligacoes.map(([c2, t]) => { const d2 = unidadeDoc(c2); return `<button class="es-urow" data-es="abrir-un" data-v="${esc(c2)}"><div><b>${esc(c2)} ${esc(d2 ? d2.titulo : '')}</b><small>${esc(t)}</small></div></button>`; }).join('')}</div></div>` : ''}
+      <div class="es-card"><details class="es-details"><summary>Meu registro: objetivos, domínio e revisões</summary>${viewUnidade(cod, true)}</details></div>`;
+  }
+
+  // ---------------------------------------------------------------- EXERCÍCIOS (prática, revisão e atividades)
+  function viewAtividades() {
+    const lista = D.materiais.filter(m => m.tipo === 'Atividade');
+    return `<div class="es-card"><h2 class="es-h2">Atividades interativas</h2><p class="es-muted">Experimentos e ferramentas para pôr a teoria em prática. Anote o que observou.</p></div>
+      ${lista.map(m => { const st = S.mat[m.id]?.status || 'Quero ver', notas = S.mat[m.id]?.notas || '';
+        return `<div class="es-card"><div class="es-row es-between"><span class="es-tag">Atividade</span><span class="es-muted">${esc((m.etapas || []).map(e => e.split(':')[0]).join(' · '))}</span></div>
+        <h3 class="es-h3">${esc(m.titulo)}</h3><p class="es-muted">${esc(m.autor || '')}${m.idioma ? ' · ' + esc(m.idioma) : ''}</p>
+        ${m.porque ? `<p class="es-text">${esc(m.porque)}</p>` : ''}<div class="es-row">${matLink(m)}</div>
+        <details class="es-details"><summary>Status e anotações · ${esc(st)}</summary>
+          <label class="es-label">Status<select class="es-input" data-es="status" data-id="${esc(m.id)}">${STATUS.map(s2 => `<option ${s2 === st ? 'selected' : ''}>${s2}</option>`).join('')}</select></label>
+          <label class="es-label">O que observei<textarea class="es-input" rows="3" data-es="notas" data-id="${esc(m.id)}" placeholder="Resultado, erro medido, conclusão...">${esc(notas)}</textarea></label></details></div>`; }).join('')}`;
+  }
+  function viewExercicios() {
+    const sub = S.exSub;
+    const abas = [['praticar', 'Praticar'], ['revisar', 'Revisar'], ['atividades', 'Atividades']].map(([v, l]) => `<button class="es-chip ${sub === v ? 'on' : ''}" data-es="exsub" data-v="${v}">${l}</button>`).join('');
+    const corpo = sub === 'revisar' ? viewRevisar() : sub === 'atividades' ? viewAtividades() : viewPraticar();
+    return `<div class="es-card"><h2 class="es-h2">Exercícios</h2><p class="es-muted">Praticar: questões de aplicação com explicação. Revisar: cartões de memória espaçados. Atividades: experimentos e ferramentas.</p><div class="es-chips">${abas}</div></div>${corpo}`;
+  }
+
   // ---------------------------------------------------------------- AULAS
   const materiais = () => D.materiais.map(m => Object.assign({ meu: false }, m)).concat(S.meusMateriais.map(m => Object.assign({ meu: true, etapas: [] }, m)));
   function matLink(m) {
@@ -447,49 +572,33 @@
   }
   function viewAulas() {
     const aulas = D.aulas.slice().reverse().map(a => {
-      const termos = D.glossario.filter(g => g.e === a.id).map(g => g.t);
-      const mapa = S.mapas[a.id] || [];
-      const mats = D.materiais.filter(m => (m.etapas || []).includes(a.id));
-      const opts = termos.map(t => `<option>${esc(t)}</option>`).join('');
+      const midia = D.materiais.filter(m => m.tipo === 'Vídeo' && (m.etapas || []).includes(a.id));
       return `<div class="es-card">
       <div class="es-row es-between"><span class="es-tag">${esc(a.aula)} · ${esc(a.etapa)}</span><span class="es-muted">${esc(a.area)}</span></div>
       <h3 class="es-h3">${esc(a.titulo)}</h3>
-      <button class="es-link" data-es="abrir-un" data-v="${esc(a.unidade)}">Abrir a unidade ${esc(a.unidade)}</button>
-      ${a.ideia ? `<p class="es-text">${esc(a.ideia)}</p>` : ''}
-      ${a.mapa ? `<details class="es-details"><summary>Mapa conceitual</summary><a href="${esc(a.mapa)}" target="_blank" rel="noopener"><img class="es-mapa" src="${esc(a.mapa)}" alt="Mapa conceitual: ${esc(a.titulo)}" loading="lazy"></a><p class="es-muted es-center">Toque para ver em tamanho cheio.</p></details>` : ''}
-      ${a.pontos.length ? `<details class="es-details"><summary>Pontos principais (${a.pontos.length})</summary><ul>${a.pontos.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
-      ${mats.length ? `<details class="es-details"><summary>Materiais desta unidade (${mats.length})</summary>
-        <div class="es-mini">${mats.map(m => `<div class="es-mrow"><div><b>${esc(m.titulo)}</b><small>${esc(m.tipo || m.natureza || '')}${m.idioma ? ' · ' + esc(m.idioma) : ''}${m.gratis === true ? ' · grátis' : m.gratis === false ? ' · pago' : ''}</small></div>${matLink(m)}</div>`).join('')}</div></details>` : ''}
-      ${termos.length > 1 ? `<details class="es-details" ${mapa.length ? 'open' : ''}><summary>Meu mapa conceitual (${mapa.length} ligações)</summary>
-        <p class="es-muted">Ligue dois conceitos e escreva a relação. Montar o próprio mapa fixa mais do que olhar um pronto.</p>
-        ${mapa.length ? `<ul class="es-links">${mapa.map((l, i) => `<li><span><b>${esc(l.a)}</b> → <i>${esc(l.r)}</i> → <b>${esc(l.b)}</b></span><button class="es-x" data-es="del-lig" data-id="${esc(a.id)}" data-v="${i}" aria-label="Apagar ligação">✕</button></li>`).join('')}</ul>` : ''}
-        <div class="es-mapform"><select class="es-input" id="ma-${esc(a.id)}" aria-label="Conceito A">${opts}</select>
-          <input class="es-input" id="mr-${esc(a.id)}" placeholder="relação (ex.: é corrigida por)" aria-label="Relação">
-          <select class="es-input" id="mb-${esc(a.id)}" aria-label="Conceito B">${opts}</select>
-          <button class="es-btn es-ghost es-full" data-es="add-lig" data-id="${esc(a.id)}">Adicionar ligação</button></div></details>` : ''}
-      <div class="es-row">${a.perguntas.length ? `<button class="es-btn es-ghost" data-es="revisar-etapa" data-v="${esc(a.id)}">Revisar</button>` : ''}${D.praticas[a.id] ? `<button class="es-btn es-ghost" data-es="pratica" data-v="${esc(a.id)}">Praticar</button>` : ''}</div>
+      ${a.ideia ? `<p class="es-text"><b>Ideia central:</b> ${esc(a.ideia)}</p>` : ''}
+      ${a.pontos.length ? `<details class="es-details" open><summary>Aula em texto (${a.pontos.length} pontos)</summary><ol class="es-ol">${a.pontos.map(p => `<li>${esc(p)}</li>`).join('')}</ol></details>` : ''}
+      ${a.mapa ? `<details class="es-details"><summary>Mapa da aula</summary><a href="${esc(a.mapa)}" target="_blank" rel="noopener"><img class="es-mapa" src="${esc(a.mapa)}" alt="Mapa conceitual: ${esc(a.titulo)}" loading="lazy"></a></details>` : ''}
+      ${midia.length ? `<details class="es-details" open><summary>Aulas em vídeo e áudio (${midia.length})</summary>
+        <div class="es-mini">${midia.map(m => { const audio = /podcast/i.test(m.natureza || ''); return `<div class="es-mrow"><div><b>${audio ? '🎧 ' : '▶ '}${esc(m.titulo)}</b><small>${esc(m.autor || '')}${m.porque ? ' · ' + esc(m.porque.split(' · ')[0]) : ''}${audio ? ' · áudio' : ' · vídeo'}</small></div>${matLink(m)}</div>`; }).join('')}</div></details>` : ''}
+      <div class="es-row"><button class="es-btn es-ghost" data-es="abrir-un" data-v="${esc(a.unidade)}">Caderno</button>${D.praticas[a.id] ? `<button class="es-btn es-ghost" data-es="pratica" data-v="${esc(a.id)}">Praticar</button>` : ''}${a.perguntas.length ? `<button class="es-btn es-ghost" data-es="revisar-etapa" data-v="${esc(a.id)}">Revisar</button>` : ''}</div>
     </div>`;
     }).join('');
-    const termos = D.glossario.map(g => `<li class="es-term" data-busca="${esc((g.t + ' ' + g.d).toLowerCase())}"><b>${esc(g.t)}</b><span>${esc(g.d)}</span><small>${esc(etapaLabel(g.e))}</small></li>`).join('');
     return `<div class="es-card"><h2 class="es-h2">Aulas</h2>
-        <p class="es-muted">${D.aulas.length} blocos de aula registrados${D.atualizado ? ` · conteúdo atualizado em ${fmtDate(D.atualizado)}` : ''}</p>
-        <a class="es-btn es-primary es-full" href="${esc(D.cadernoUrl)}" target="_blank" rel="noopener">Abrir o caderno virtual</a></div>
-      ${aulas}
-      <div class="es-card"><h2 class="es-h2">Glossário (${D.glossario.length} termos)</h2>
-        <input class="es-input" type="search" data-es="busca" placeholder="Procurar termo ou palavra..." aria-label="Procurar no glossário">
-        <ul class="es-terms">${termos}</ul><p class="es-muted es-none" hidden>Nenhum termo encontrado.</p></div>`;
+        <p class="es-muted">${D.aulas.length} aulas registradas${D.atualizado ? ` · atualizado em ${fmtDate(D.atualizado)}` : ''}. Cada aula tem o texto da aula e, quando houver, aulas em vídeo e áudio de universidades e divulgadores.</p></div>
+      ${aulas}`;
   }
 
   // ---------------------------------------------------------------- MATERIAIS (biblioteca)
   function viewMateriais() {
-    const todos = materiais();
+    const todos = materiais().filter(m => m.meu || !['Vídeo', 'Atividade'].includes(m.tipo));
     const unDe = m => (m.etapas || []).map(e => e.split(':')[0]);
-    const uns = [...new Set(D.materiais.flatMap(unDe))].sort();
+    const uns = [...new Set(todos.flatMap(unDe))].sort();
     if (S.matUn && !uns.includes(S.matUn)) S.matUn = '';
     const doTipo = todos.filter(m => S.matFiltro === 'all' || m.tipo === S.matFiltro || (S.matFiltro === 'Texto' && m.tipo === 'Enciclopédia'));
     const lista = doTipo.filter(m => !S.matUn || unDe(m).includes(S.matUn));
     const chipsUn = uns.length > 1 ? [['', 'Todas']].concat(uns.map(u => [u, u])).map(([v, l]) => `<button class="es-chip ${(S.matUn || '') === v ? 'on' : ''}" data-es="matun" data-v="${esc(v)}">${esc(l)} (${v ? doTipo.filter(m => unDe(m).includes(v)).length : doTipo.length})</button>`).join('') : '';
-    const chips = [['all', 'Todos']].concat(['Vídeo', 'Texto', 'Artigo', 'Livro', 'Filme', 'Atividade'].filter(t => t !== 'Livro' || todos.some(m => m.tipo === t)).map(t => [t, t === 'Texto' ? 'Textos' : t === 'Atividade' ? 'Atividades' : t + 's'])).map(([v, l]) => {
+    const chips = [['all', 'Todos']].concat(['Texto', 'Artigo', 'Livro', 'Filme'].filter(t => todos.some(m => m.tipo === t || (t === 'Texto' && m.tipo === 'Enciclopédia'))).map(t => [t, t + 's'])).map(([v, l]) => {
       const n = v === 'all' ? todos.length : todos.filter(m => m.tipo === v || (v === 'Texto' && m.tipo === 'Enciclopédia')).length;
       return `<button class="es-chip ${S.matFiltro === v ? 'on' : ''}" data-es="matfiltro" data-v="${esc(v)}">${esc(l)} (${n})</button>`;
     }).join('');
@@ -500,13 +609,14 @@
         <h3 class="es-h3">${esc(m.titulo)}</h3><p class="es-muted">${esc(m.autor || '')}${m.ano ? ' · ' + esc(m.ano) : ''}${m.idioma ? ' · ' + esc(m.idioma) : ''}${m.meu ? '' : m.gratis === true ? ' · acesso livre' : m.gratis === false ? ' · pago' : ''}</p>
         ${m.natureza || m.verificacao ? `<p class="es-muted">${m.natureza ? esc(m.natureza) : ''}${m.natureza && m.verificacao ? ' · ' : ''}${m.verificacao ? `${esc(m.verificacao)} — ${esc(VERIF[m.verificacao] || '')}` : ''}${m.extensao ? ` · leitura: ${esc(m.extensao)}` : ''}</p>` : ''}
         ${m.porque ? `<p class="es-text">${esc(m.porque)}</p>` : ''}
+        ${CAD.resumos[m.id] ? `<details class="es-details"><summary>Resumo da obra</summary><p class="es-text">${esc(CAD.resumos[m.id])}</p></details>` : ''}
         <div class="es-row">${matLink(m)}${m.meu ? `<button class="es-btn es-ghost es-sm es-danger" data-es="del-mat" data-id="${esc(m.id)}">Excluir</button>` : ''}</div>
         <details class="es-details"><summary>Status e anotações · ${esc(st)}</summary>
           <label class="es-label">Status<select class="es-input" data-es="status" data-id="${esc(m.id)}">${STATUS.map(s => `<option ${s === st ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
           <label class="es-label">Minhas anotações (ficam só neste aparelho)<textarea class="es-input" rows="3" data-es="notas" data-id="${esc(m.id)}" placeholder="Ideias, citações curtas, páginas...">${esc(notas)}</textarea></label></details>
       </div>`;
     }).join('') || '<div class="es-card es-center"><p class="es-muted">Nenhum material deste tipo.</p></div>';
-    return `<div class="es-card"><h2 class="es-h2">Biblioteca</h2><p class="es-muted">Vídeo-aulas, textos, artigos, filmes e atividades sobre o que você está estudando, só fontes grátis, em português ou legendadas (exceção: 3 interativos visuais em inglês). Separe material acadêmico, divulgação e ficção; uma obra artística contextualiza, mas não é evidência científica.</p><div class="es-chips">${chips}</div>${chipsUn ? `<p class="es-muted">Unidade</p><div class="es-chips">${chipsUn}</div>` : ''}</div>
+    return `<div class="es-card"><h2 class="es-h2">Biblioteca</h2><p class="es-muted">Textos, artigos, livros e filmes para ler e assistir sobre o que você está estudando. Só fontes grátis, em português ou legendadas. Vídeo-aulas ficam em Aulas; atividades, em Exercícios. Separe material acadêmico, divulgação e ficção; uma obra artística contextualiza, mas não é evidência científica.</p><div class="es-chips">${chips}</div>${chipsUn ? `<p class="es-muted">Unidade</p><div class="es-chips">${chipsUn}</div>` : ''}</div>
       ${itens}
       <div class="es-card"><h2 class="es-h2">Adicionar material seu</h2>
         <input class="es-input" id="nm-titulo" placeholder="Título" aria-label="Título">
@@ -565,7 +675,7 @@
     const est = S.mode === 'estudos';
     const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
     show('lang-controls', !est); show('lang-row', !est); show('lesson-row', !est && !!(T.state && T.state.activeTab === 'vocab')); show('lang-nav', !est); show('es-nav', est);
-    const sub = document.getElementById('app-sub'); if (sub) sub.textContent = est ? 'Currículo · MAPII' : 'EN · 中文 · Libras';
+    const sub = document.getElementById('app-sub'); if (sub) sub.textContent = est ? 'Caderno · Exercícios · Aulas · Biblioteca' : 'EN · 中文 · Libras';
     const tit = document.getElementById('app-title'); if (tit) tit.textContent = est ? 'Universidade Pessoal' : 'Universidade';
     document.querySelectorAll('#mode-switch [data-mode]').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     document.querySelectorAll('#es-nav [data-es-tab]').forEach(b => { b.className = b.dataset.esTab === S.tab ? NAV_ON : NAV_OFF; });
@@ -575,7 +685,7 @@
     if (S.mode !== 'estudos') return;
     const main = document.getElementById('main-content');
     try {
-      main.innerHTML = S.tab === 'praticar' ? viewPraticar() : S.tab === 'aulas' ? viewAulas() : S.tab === 'materiais' ? viewMateriais() : S.tab === 'revisar' ? viewRevisar() : viewCurriculo();
+      main.innerHTML = S.tab === 'exercicios' ? viewExercicios() : S.tab === 'aulas' ? viewAulas() : S.tab === 'materiais' ? viewMateriais() : viewCaderno();
     } catch (err) {
       main.innerHTML = '<div class="es-card">Algo deu errado nesta tela. Troque de aba ou recarregue a página. Seus registros estão salvos.</div>';
       if (window.console) console.error(err);
@@ -585,14 +695,14 @@
     if (S.mode === m) return;
     S.mode = m; save();
     if (m === 'idiomas') { applyMode(); if (T.renderMain) T.renderMain(); injetarIdiomas(); }
-    else { if (S.tab === 'revisar') buildQueue(); render(); }
+    else { if (S.tab === 'exercicios' && S.exSub === 'revisar') buildQueue(); render(); }
     window.scrollTo(0, 0);
   }
-  function irPara(tab) { S.tab = tab; save(); praticaLivre = false; if (tab === 'revisar') buildQueue(); render(); window.scrollTo(0, 0); }
+  function irPara(tab, sub) { if (tab === 'revisar' || tab === 'praticar') { sub = tab; tab = 'exercicios'; } S.tab = tab; if (sub) S.exSub = sub; save(); praticaLivre = false; if (tab === 'exercicios' && S.exSub === 'revisar') buildQueue(); render(); window.scrollTo(0, 0); }
 
   // ---------------------------------------------------------------- eventos
   document.querySelectorAll('#mode-switch [data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  document.querySelectorAll('#es-nav [data-es-tab]').forEach(b => b.addEventListener('click', () => { if (b.dataset.esTab === 'curriculo' && S.tab === 'curriculo') S.unAberta = ''; irPara(b.dataset.esTab); }));
+  document.querySelectorAll('#es-nav [data-es-tab]').forEach(b => b.addEventListener('click', () => { if (b.dataset.esTab === 'caderno' && S.tab === 'caderno') S.unAberta = ''; irPara(b.dataset.esTab); }));
   const main = document.getElementById('main-content');
   new MutationObserver(() => injetarIdiomas()).observe(main, { childList: true });
   main.addEventListener('click', e => {
@@ -606,9 +716,10 @@
     const el = e.target.closest('[data-es]'); if (!el) return;
     const a = el.dataset.es, id = el.dataset.id, cod = S.unAberta;
     if (a === 'mod') { S.modAberto = S.modAberto === el.dataset.v ? '' : el.dataset.v; save(); render(); }
-    else if (a === 'abrir-un') { S.unAberta = el.dataset.v; S.tab = 'curriculo'; save(); render(); window.scrollTo(0, 0); }
+    else if (a === 'abrir-un') { S.unAberta = el.dataset.v; S.tab = 'caderno'; save(); render(); window.scrollTo(0, 0); }
     else if (a === 'fechar-un') { S.unAberta = ''; save(); render(); window.scrollTo(0, 0); }
     else if (a === 'ir-aulas') irPara('aulas');
+    else if (a === 'exsub') irPara('exercicios', el.dataset.v);
     else if (a === 'ir-idiomas') { if (T.state) { T.state.activeLessonId = el.dataset.v; T.state.activeTab = 'trilha'; } setMode('idiomas'); }
     else if (a === 'avaliar') {
       const g = k => document.getElementById(`av-${k}-${id}`);
@@ -642,7 +753,7 @@
     else if (a === 'g') grade(el.dataset.v);
     else if (a === 'praticar-livre') { praticaLivre = true; queue = intercalar(filtered()); current = queue.shift() || null; revealed = false; render(); toast('Prática livre: as datas de revisão não mudam.'); }
     else if (a === 'revisar-etapa') { S.filtro = el.dataset.v; save(); irPara('revisar'); }
-    else if (a === 'pratica') { iniciarPratica(el.dataset.v); S.tab = 'praticar'; save(); render(); window.scrollTo(0, 0); }
+    else if (a === 'pratica') { iniciarPratica(el.dataset.v); S.tab = 'exercicios'; S.exSub = 'praticar'; save(); render(); window.scrollTo(0, 0); }
     else if (a === 'op') responder(parseInt(el.dataset.v, 10));
     else if (a === 'proxima') proxima();
     else if (a === 'refazer-erros') { const erros = P.erros.map(q => { const c = Object.assign({}, q); delete c.ordem; return c; }); const id0 = P.id; iniciarPratica(id0, erros); P.soErros = true; P.titulo += ' · só os erros'; render(); window.scrollTo(0, 0); }
@@ -701,7 +812,7 @@
     }
   });
 
-  if (S.mode === 'estudos' && S.tab === 'revisar') buildQueue();
+  if (S.mode === 'estudos' && S.tab === 'exercicios' && S.exSub === 'revisar') buildQueue();
   save();
   render(); injetarIdiomas();
   window.__universidade = { S, D, C, UNIDADES, allCards, situacao, buildQueue, grade: g => grade(g) };

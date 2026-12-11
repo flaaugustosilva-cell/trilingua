@@ -8,6 +8,7 @@ Entrada:
   fonte/universidade.css    estilos novos (currículo, unidades)
   dados/curriculo.js        estrutura oficial do Documento 01 (gerada; não editar à mão)
   dados/complementos.js     materiais compartilhados, leitura extensiva e radicais
+  dados/caderno.js          caderno virtual: resumos, mapas, autores e pontos de atenção por unidade
   dados/situacao.js         ponto de retomada
   dados/unidades/*.js       uma unidade por arquivo (ver dados/unidades/LEIA-ME.md)
   app/universidade.js       lógica da área Universidade
@@ -103,17 +104,17 @@ rep('<nav class="fixed bottom-0', '<nav id="lang-nav" class="fixed bottom-0')
 
 ES_NAV = '''
     <nav id="es-nav" style="display:none" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]" aria-label="Navegação da Universidade">
-      <div class="grid grid-cols-5 gap-1">
-        <button type="button" data-es-tab="curriculo" class="es-nav-btn"><i data-lucide="graduation-cap" class="w-5 h-5 mb-0.5"></i><span>Currículo</span></button>
-        <button type="button" data-es-tab="revisar" class="es-nav-btn"><i data-lucide="layers" class="w-5 h-5 mb-0.5"></i><span>Revisar</span></button>
-        <button type="button" data-es-tab="praticar" class="es-nav-btn"><i data-lucide="pen-tool" class="w-5 h-5 mb-0.5"></i><span>Praticar</span></button>
+      <div class="grid grid-cols-4 gap-1">
+        <button type="button" data-es-tab="caderno" class="es-nav-btn"><i data-lucide="notebook-pen" class="w-5 h-5 mb-0.5"></i><span>Caderno</span></button>
+        <button type="button" data-es-tab="exercicios" class="es-nav-btn"><i data-lucide="pen-tool" class="w-5 h-5 mb-0.5"></i><span>Exercícios</span></button>
         <button type="button" data-es-tab="aulas" class="es-nav-btn"><i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i><span>Aulas</span></button>
-        <button type="button" data-es-tab="materiais" class="es-nav-btn"><i data-lucide="list" class="w-5 h-5 mb-0.5"></i><span>Biblioteca</span></button>
+        <button type="button" data-es-tab="materiais" class="es-nav-btn"><i data-lucide="library" class="w-5 h-5 mb-0.5"></i><span>Biblioteca</span></button>
       </div>
     </nav>
 '''
 rep('\n    <div id="toast"', ES_NAV + '\n    <div id="toast"')
 # Ícone do currículo (lucide "graduation-cap", licença ISC)
+rep('const ICONS = {', 'const ICONS = {"notebook-pen": "<path d=\\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\\" /> <path d=\\"M2 6h4\\" /> <path d=\\"M2 10h4\\" /> <path d=\\"M2 14h4\\" /> <path d=\\"M2 18h4\\" /> <path d=\\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\\" />", "library": "<path d=\\"m16 6 4 14\\" /> <path d=\\"M12 6v14\\" /> <path d=\\"M8 8v12\\" /> <path d=\\"M4 4v16\\" />", ')
 rep('const ICONS = {', 'const ICONS = {"graduation-cap": "<path d=\\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\\" /> <path d=\\"M22 10v6\\" /> <path d=\\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\\" />", ')
 
 # ---------------------------------------------------------------- treino de tons com vozes variadas (opção da área Idiomas)
@@ -163,7 +164,7 @@ css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fo
 rep('  </style>\n</head>', css + '  </style>\n</head>')
 
 unidades = sorted(p for p in (root / 'dados' / 'unidades').glob('*.js') if re.fullmatch(r'M\d\d\.U\d\d\.js', p.name))
-antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/unidades/_registro.js')
+antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/caderno.js') + script('dados/unidades/_registro.js')
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
@@ -174,7 +175,7 @@ rep('  </script>\n</body>',
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
 assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-          './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/unidades/_registro.js', './dados/pronuncia.js', './dados/recomendacoes.js', './app/pronuncia.js', './app/trilha.js', './app/escrita.js', './vendor/hanzi-writer.min.js', './vendor/tracos.json', './app/revisar.js', './app/recomendacoes.js', './app/libras.js', './app/universidade.js'] \
+          './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/caderno.js', './dados/unidades/_registro.js', './dados/pronuncia.js', './dados/recomendacoes.js', './app/pronuncia.js', './app/trilha.js', './app/escrita.js', './vendor/hanzi-writer.min.js', './vendor/tracos.json', './app/revisar.js', './app/recomendacoes.js', './app/libras.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')
 sw = re.sub(r"const ASSETS = \[.*?\];", 'const ASSETS = ' + json.dumps(assets) + ';', sw, flags=re.S)
