@@ -23,28 +23,34 @@ UP.registrarUnidade({
     ],
     "perguntas": [
       {
+        "id": "p01",
         "q": "\"A pizza de Nápoles é a mais gostosa do mundo.\" Que tipo de afirmação é e como se investiga?",
         "a": "Estética: \"mais gostosa\" é juízo de gosto. Investiga-se por experiência, interpretação e critérios estéticos, não por medição."
       },
       {
+        "id": "p02",
         "q": "No experimento das plantas e da luz, o que precisa ficar igual e o que muda?",
         "a": "Ficam iguais água, solo, temperatura e espécie; muda só a exposição à luz."
       },
       {
+        "id": "p03",
         "q": "Qual a diferença entre confirmação e previsão?",
         "a": "Confirmação é evidência que favorece a hipótese; previsão é o resultado que a teoria permite antecipar antes de observar."
       },
       {
+        "id": "p04",
         "q": "Por que \"minha família sempre comeu e faz bem\" não basta para uma conclusão geral?",
         "a": "É a experiência de poucas pessoas, sem comparação nem controle de outros fatores. Serve como ponto de partida, não como conclusão geral."
       },
       {
+        "id": "p05",
         "q": "Quais são os 7 passos do roteiro de investigação, em ordem?",
         "a": "Identificar a afirmação, classificar a questão, identificar as evidências, examinar o método, considerar alternativas, avaliar as limitações, formular uma conclusão proporcional."
       }
     ],
     "praticas": [
       {
+        "id": "x01",
         "q": "\"O pôr do sol de hoje foi o mais bonito do ano.\" Que tipo de afirmação é?",
         "ops": [
           "Estética",
@@ -55,6 +61,7 @@ UP.registrarUnidade({
         "exp": "É um juízo de beleza. Investiga-se por experiência, interpretação e critérios estéticos."
       },
       {
+        "id": "x02",
         "q": "Qual destas afirmações é falseável?",
         "ops": [
           "Todo metal conduz eletricidade.",
@@ -65,6 +72,7 @@ UP.registrarUnidade({
         "exp": "Bastaria achar um metal que não conduz para contradizê-la. As outras não podem ser contrariadas por nenhuma observação."
       },
       {
+        "id": "x03",
         "q": "Você quer testar se ouvir música ajuda a memorizar. O que deve ser igual entre os dois grupos?",
         "ops": [
           "O material estudado, o tempo de estudo e o tipo de teste.",
@@ -75,6 +83,7 @@ UP.registrarUnidade({
         "exp": "Só a música muda. O resto fica igual para que a diferença possa ser atribuída a ela."
       },
       {
+        "id": "x04",
         "q": "Nesse teste da música, qual é a variável que você muda de propósito (variável independente)?",
         "ops": [
           "Ouvir ou não ouvir música",
@@ -85,6 +94,7 @@ UP.registrarUnidade({
         "exp": "A nota é o que você mede (variável dependente); o tempo de estudo fica controlado."
       },
       {
+        "id": "x05",
         "q": "A passagem da física de Newton para a relatividade de Einstein costuma ser dada como exemplo de:",
         "ops": [
           "Mudança de paradigma (Kuhn)",
@@ -95,6 +105,7 @@ UP.registrarUnidade({
         "exp": "Mudou a própria forma de entender espaço, tempo e gravidade, e não só os dados."
       },
       {
+        "id": "x06",
         "q": "Você lê: \"Cientistas provam que café faz viver mais\". Qual passo do roteiro pergunta como os dados foram obtidos?",
         "ops": [
           "Examinar o método",
@@ -105,6 +116,7 @@ UP.registrarUnidade({
         "exp": "É o passo 4 do roteiro: como as informações foram obtidas?"
       },
       {
+        "id": "x07",
         "q": "Um estudo com 20 pessoas encontrou que dormir mais melhorou a memória. Qual é a conclusão proporcional?",
         "ops": [
           "Há um indício num grupo pequeno; precisa de mais estudos.",
@@ -115,6 +127,7 @@ UP.registrarUnidade({
         "exp": "Conclusão proporcional: afirmar só o que as evidências permitem."
       },
       {
+        "id": "x08",
         "q": "Alguém observou mil cisnes brancos. Isso:",
         "ops": [
           "Confirma a hipótese \"todos os cisnes são brancos\", mas não a prova.",
@@ -125,6 +138,7 @@ UP.registrarUnidade({
         "exp": "Confirmações favorecem a hipótese, mas não a tornam definitiva."
       },
       {
+        "id": "x09",
         "q": "Uma teoria que sempre encontra um jeito de explicar qualquer resultado, até resultados opostos, é para Popper:",
         "ops": [
           "Pouco científica, porque nada poderia contrariá-la.",
@@ -137,58 +151,72 @@ UP.registrarUnidade({
     ],
     "glossario": [
       {
+        "id": "afirmacao-empirica",
         "t": "Afirmação empírica",
         "d": "Afirmação que se verifica por experiência, experimentos e medições."
       },
       {
+        "id": "afirmacao-estetica",
         "t": "Afirmação estética",
         "d": "Afirmação sobre beleza ou gosto; avaliada por experiência, interpretação e critérios estéticos."
       },
       {
+        "id": "afirmacao-metafisica-ou-religiosa",
         "t": "Afirmação metafísica ou religiosa",
         "d": "Afirmação sobre o que está além do que se pode observar; avaliada por argumentação filosófica e teologia."
       },
       {
+        "id": "confirmacao",
         "t": "Confirmação",
         "d": "Evidência que favorece uma hipótese, sem prová-la de forma definitiva."
       },
       {
+        "id": "falseabilidade",
         "t": "Falseabilidade",
         "d": "Critério de Popper: uma teoria científica deve admitir alguma observação possível que a contradiga."
       },
       {
+        "id": "hipotese",
         "t": "Hipótese",
         "d": "Explicação provisória que pode ser posta à prova por uma investigação."
       },
       {
+        "id": "modelo-geocentrico",
         "t": "Modelo geocêntrico",
         "d": "Modelo em que a Terra ocupa o centro do cosmos."
       },
       {
+        "id": "modelo-heliocentrico",
         "t": "Modelo heliocêntrico",
         "d": "Modelo em que a Terra é um planeta que orbita o Sol."
       },
       {
+        "id": "opiniao",
         "t": "Opinião",
         "d": "Afirmação que pode ser razoável, mas não está suficientemente justificada."
       },
       {
+        "id": "paradigma",
         "t": "Paradigma",
         "d": "Para Kuhn, a estrutura teórica e os modelos que orientam uma área; sua troca muda a compreensão da área inteira."
       },
       {
+        "id": "previsao",
         "t": "Previsão",
         "d": "Resultado que uma teoria permite antecipar."
       },
       {
+        "id": "refutacao",
         "t": "Refutação",
         "d": "Evidência que contradiz uma hipótese."
       },
       {
+        "id": "revisao",
         "t": "Revisão",
         "d": "Mudança de uma explicação diante de novos dados."
       },
       {
+        "id": "variavel-controlada",
         "t": "Variável controlada",
         "d": "Fator mantido igual no experimento para não interferir no resultado."
       }

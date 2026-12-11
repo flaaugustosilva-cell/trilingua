@@ -12,6 +12,9 @@ Entrada:
   dados/situacao.js         ponto de retomada
   dados/unidades/*.js       uma unidade por arquivo (ver dados/unidades/LEIA-ME.md)
   app/nucleo.js             gravação protegida dos dados do estudante (carregado antes de tudo)
+  app/migracoes.js          migrações do registro da Universidade (IDs permanentes)
+  dados/ids-legado.js       tabela congelada IDs antigos → permanentes
+  dados/ids-publicados.json IDs já publicados (o build recusa ID removido ou repetido)
   app/universidade.js       lógica da área Universidade
 Saída:
   index.html
@@ -188,7 +191,106 @@ css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fo
 rep('  </style>\n</head>', css + '  </style>\n</head>')
 
 unidades = sorted(p for p in (root / 'dados' / 'unidades').glob('*.js') if re.fullmatch(r'M\d\d\.U\d\d\.js', p.name))
-antes = (script('app/nucleo.js') + script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/caderno.js') + script('dados/unidades/_registro.js')
+
+
+# ---------------------------------------------------------------- IDs permanentes (Fase 1)
+ID_VALIDO = re.compile(r'[a-z0-9][a-z0-9-]*')
+# Impressão digital da tabela congelada dados/ids-legado.js (gerada de 90aa013). Se a tabela mudar, o build para:
+# é ela que converte o progresso antigo, e alterá-la poderia ligar registros ao conteúdo errado.
+IDS_LEGADO_SHA256 = 'ef12d016955f73a7b8f97f2567a96f0e12ed8daa964eabdda0b5f6d25fbf6eca'
+
+
+def bloco_json(src, nome):
+    """Devolve o JSON de '<nome>: [...]' de um arquivo de unidade (etapas e objetivos precisam ser JSON)."""
+    i = src.find(nome + ': [')
+    if i < 0:
+        return []
+    j = k = i + len(nome + ': ')
+    d, dentro, esc = 0, False, False
+    while k < len(src):
+        c = src[k]
+        if dentro:
+            if esc: esc = False
+            elif c == '\\': esc = True
+            elif c == '"': dentro = False
+        elif c == '"': dentro = True
+        elif c in '[{': d += 1
+        elif c in ']}':
+            d -= 1
+            if d == 0:
+                k += 1
+                break
+        k += 1
+    try:
+        return json.loads(src[j:k])
+    except json.JSONDecodeError as e:
+        raise SystemExit(f'{nome}: o bloco precisa ser JSON (aspas duplas, sem comentários): {e}')
+
+
+def conferir_ids():
+    """IDs permanentes (Fase 1). Blocos, objetivos, perguntas, exercícios e termos precisam de 'id' explícito e válido;
+    nada repetido; nenhum ID já publicado pode sumir (para aposentar um conteúdo, marque "obsoleto": true e mantenha o
+    item no arquivo, assim o ID não é reutilizado e o histórico continua ligado a ele); a tabela congelada não muda."""
+    erros, atuais, completos = [], {}, {}
+
+    def novo_id(cod, grupo, campo, n, iid, vistos, completo):
+        if not isinstance(iid, str) or not ID_VALIDO.fullmatch(iid):
+            erros.append(f'{cod}:{grupo} {campo}[{n}] sem id válido')
+            return
+        if iid in vistos:
+            erros.append(f'{cod}:{grupo} {campo}: id repetido {iid}')
+        vistos.add(iid)
+        if completo in completos:
+            erros.append(f'colisão de identificador completo: {completo}')
+        completos[completo] = True
+        atuais.setdefault(cod, {}).setdefault(grupo, {}).setdefault(campo, []).append(iid)
+
+    for p in unidades:
+        cod = p.stem
+        src = p.read_text(encoding='utf-8')
+        blocos, objetivos, termos = set(), set(), set()
+        for n, o in enumerate(bloco_json(src, 'objetivos')):
+            novo_id(cod, '_unidade', 'objetivos', n, o.get('id'), objetivos, f'o:{cod}:{o.get("id")}')
+        for n, e in enumerate(bloco_json(src, 'etapas')):
+            eid = e.get('id')
+            novo_id(cod, '_unidade', 'blocos', n, eid, blocos, f'b:{cod}:{eid}')
+            if not isinstance(eid, str) or not ID_VALIDO.fullmatch(eid):
+                continue
+            for campo, pref in (('perguntas', 'q'), ('praticas', 'x'), ('glossario', 'g')):
+                vistos = set()
+                for k, item in enumerate(e.get(campo) or []):
+                    iid = item.get('id')
+                    completo = f'g:{cod}:{iid}' if campo == 'glossario' else f'{pref}:{cod}:{eid}:{iid}'
+                    novo_id(cod, eid, campo, k, iid, termos if campo == 'glossario' else vistos, completo)
+    reg_path = root / 'dados' / 'ids-publicados.json'
+    reg = json.loads(reg_path.read_text(encoding='utf-8')) if reg_path.exists() else {}
+    for cod, grupos in reg.items():
+        for grupo, campos in grupos.items():
+            for campo, ids in campos.items():
+                faltam = sorted(set(ids) - set(atuais.get(cod, {}).get(grupo, {}).get(campo, [])))
+                if faltam:
+                    erros.append(f'{cod}:{grupo} {campo}: IDs publicados removidos {faltam} (o progresso salvo depende deles; use "obsoleto": true)')
+    texto_legado = (root / 'dados' / 'ids-legado.js').read_text(encoding='utf-8')
+    legado = json.loads(re.search(r'window\.UP_IDS_LEGADO = (\{.*\});', texto_legado, re.S).group(1))
+    digital = hashlib.sha256(json.dumps(legado, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()
+    if digital != IDS_LEGADO_SHA256:
+        erros.append('dados/ids-legado.js foi alterado: a tabela congelada não pode mudar')
+    for velho, novo in legado['mapa'].items():
+        if novo not in completos:
+            erros.append(f'tabela de IDs antigos aponta para ID inexistente: {velho} → {novo}')
+    if erros:
+        raise SystemExit('IDs inválidos:\n  ' + '\n  '.join(erros))
+    # Registro cumulativo: IDs novos entram; os antigos ficam para sempre.
+    for cod, grupos in atuais.items():
+        for grupo, campos in grupos.items():
+            for campo, ids in campos.items():
+                antigos = reg.setdefault(cod, {}).setdefault(grupo, {}).setdefault(campo, [])
+                antigos.extend(i for i in ids if i not in antigos)
+    reg_path.write_text(json.dumps(reg, ensure_ascii=False, indent=1, sort_keys=True) + '\n', encoding='utf-8')
+
+
+conferir_ids()
+antes = (script('app/nucleo.js') + script('app/migracoes.js') + script('dados/ids-legado.js') + script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/caderno.js') + script('dados/unidades/_registro.js')
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
@@ -198,7 +300,7 @@ rep('  </script>\n</body>',
 (root / 'index.html').write_text(s, encoding='utf-8')
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
-assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './app/nucleo.js',
+assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './app/nucleo.js', './app/migracoes.js', './dados/ids-legado.js',
           './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/caderno.js', './dados/unidades/_registro.js', './dados/pronuncia.js', './dados/recomendacoes.js', './app/pronuncia.js', './app/trilha.js', './app/escrita.js', './vendor/hanzi-writer.min.js', './vendor/tracos.json', './app/revisar.js', './app/recomendacoes.js', './app/libras.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')
