@@ -58,7 +58,7 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `app/revisar.js` | Cartões mistos de revisão |
 | `app/recomendacoes.js`, `dados/recomendacoes.js` | Aba Aulas (recomendações) |
 | `dados/curriculo.js` | Estrutura do Documento 01 |
-| `dados/complementos.js` | Materiais compartilhados, leitura extensiva e radicais |
+| `dados/complementos.js` | Materiais da Biblioteca (só fontes grátis e não em inglês; auditoria em `docs/auditoria-2026-12-11.md`), leitura extensiva e radicais |
 | `dados/situacao.js` | Ponto de retomada |
 | `dados/unidades/` | Uma unidade por arquivo (M01.U01–U03 já têm conteúdo) |
 | `caderno/` | Caderno virtual |

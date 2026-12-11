@@ -43,11 +43,11 @@ def materiais():
     grupos = {}
     for m in dados['materiais']:
         grupos.setdefault(m['tipo'], []).append(m)
-    ordem = ['Vídeo', 'Texto', 'Enciclopédia', 'Artigo', 'Livro']
-    partes = ['<p>Vídeo-aulas, textos, artigos e livros sobre o que você está estudando. Os mesmos do app.</p>']
+    ordem = ['Vídeo', 'Texto', 'Enciclopédia', 'Artigo', 'Livro', 'Filme', 'Atividade']
+    partes = ['<p>Vídeo-aulas, textos, artigos, filmes e atividades sobre o que você está estudando. Os mesmos do app: só fontes grátis e não em inglês. Ficção contextualiza, mas não é evidência.</p>']
     for t in ordem:
         if t not in grupos: continue
-        partes.append(f'<h3>{t}s</h3><ul class="mats">' if t != 'Enciclopédia' else '<h3>Enciclopédias</h3><ul class="mats">')
+        partes.append(f'<h3>{ {"Enciclopédia": "Enciclopédias", "Atividade": "Atividades"}.get(t, t + "s") }</h3><ul class="mats">')
         for m in grupos[t]:
             meta = ' · '.join(x for x in [m.get('autor'), m.get('ano'), m.get('idioma'), 'acesso livre' if m.get('gratis') else 'pago'] if x)
             et = ' · '.join(dict.fromkeys(etapa.get(e, '') for e in m.get('etapas', [])))
