@@ -17,6 +17,12 @@
   "Salvar cópia", "Recuperar de uma cópia"); recuperar **junta** automaticamente (nada do aparelho é apagado);
   "Trocar", tabelas, migrações e motivos técnicos ficam em "Detalhes e opções avançadas"; erros explicados em uma frase;
   janela que sobe de baixo no celular e fica centralizada no computador, botões de 48 px.
+- Revisão final (11/12): a remoção do diário de restauração era ignorada se falhasse, e a reabertura desfaria uma
+  restauração já concluída. Agora a remoção é conferida; o diário guarda a impressão das gravações previstas e a
+  reabertura distingue "terminou" (conclui, não desfaz) de "parou no meio" (desfaz e confere); diário ilegível é
+  descartado (nenhum registro tinha mudado); se algo não puder ser resolvido, as áreas ficam bloqueadas para gravação
+  com bloqueio que leitura nenhuma libera; a cópia prévia nunca é apagada depois de conferida. Mensagens só afirmam o
+  que foi conferido. 9 testes novos (79 no total).
 
 ## Fase 1 · PR 2 — IDs permanentes e migração segura (11/12/2026)
 

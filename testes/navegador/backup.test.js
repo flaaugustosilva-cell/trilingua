@@ -156,7 +156,7 @@ test('restauração interrompida: ao reabrir, o app desfaz antes de carregar as 
   assert.equal(st.up_restauracao_pendente, undefined);
   assert.equal(st['up_quarentena:nova:1'], undefined);
   assert.ok(st[copia], 'a cópia prévia continua guardada');
-  assert.equal(await p.locator('.up-aviso[data-tipo="restauracao"]').count(), 1);
+  assert.equal(await p.locator('.up-aviso[data-tipo="informacao"]').count(), 1);
   assert.deepEqual(erros, []);
   await ctx.close();
 });
@@ -182,6 +182,52 @@ test('armazenamento cheio: restauração recusada antes de gravar, nada muda', a
   await p.waitForSelector('[data-upb="falha"]');
   assert.equal(await p.getAttribute('[data-upb="falha"]', 'data-etapa'), 'copia');
   assert.deepEqual(await armazenado(p), antes);
+  assert.deepEqual(erros, []);
+  await ctx.close();
+});
+
+// ---------------------------------------------------------------- revisão final (11/12): diário de restauração
+test('diário que não sai no fim: a tela confirma o que foi conferido e a reabertura conclui sem desfazer', async () => {
+  const { ctx, p, erros } = await abrir(FICTICIOS);
+  const outro = JSON.parse(JSON.stringify(FICTICIOS));
+  outro.up_libras_v1.sinais['FICTICIO-NOVO'] = { descricao: 'novo' };
+  const b = await p.evaluate(async reg => {
+    const b = { formato: 'up-backup/1', criadoEm: '2000-11-01T00:00:00.000Z', registros: reg, copias: {} };
+    b.integridade = { algoritmo: 'SHA-256', valor: await window.UPBackup.sha256(window.UPBackup.canonico({ registros: b.registros, copias: b.copias })) };
+    return JSON.stringify(b);
+  }, outro);
+  await escolher(p, '[data-es="restaurar"]', arquivo('diario.json', b));
+  await p.waitForSelector('[data-upb="confirmar"]');
+  await p.evaluate(() => { const r = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { if (k === 'up_restauracao_pendente') throw new Error('recusado'); return r.call(this, k); }; });
+  await Promise.all([p.waitForEvent('load'), p.click('[data-upb="confirmar"]')]);
+  await p.waitForFunction(() => window.__universidade && window.UPBackup);
+  const st = await armazenado(p);
+  assert.equal(st.up_restauracao_pendente, undefined, 'a reabertura limpou o diário');
+  assert.equal(JSON.parse(st.up_libras_v1).sinais['FICTICIO-NOVO'].descricao, 'novo', 'a restauração concluída foi mantida');
+  assert.equal(await p.locator('.up-aviso').count(), 0);
+  assert.deepEqual(erros, []);
+  await ctx.close();
+});
+
+test('recuperação incompleta que não pode ser desfeita: aviso simples e nenhuma gravação durante o uso', async () => {
+  const inicial = Object.assign({}, FICTICIOS, {
+    up_restauracao_pendente: { versao: 2, copia: 'up_pre_restauracao:sumiu', chaves: ['up_trilha_v1'], criadas: [], alvo: { up_trilha_v1: '1:0' } }
+  });
+  const { ctx, p, erros } = await abrir(inicial);
+  const antes = await armazenado(p);
+  await p.waitForSelector('.up-aviso[data-tipo="restauracao"]');
+  assert.match(await p.textContent('.up-aviso[data-tipo="restauracao"]'), /nada será salvo/);
+  // Usa o app e tenta registrar coisas em várias áreas.
+  await p.evaluate(async () => {
+    const espera = () => new Promise(r => setTimeout(r, 60));
+    const clica = s => { const e = document.querySelector(s); if (e) e.click(); };
+    for (const t of ['exercicios', 'aulas', 'materiais', 'caderno']) { clica(`#es-nav [data-es-tab="${t}"]`); await espera(); }
+    clica('#mode-switch [data-mode="idiomas"]'); await espera();
+    for (const t of ['trilha', 'vocab', 'lessons']) { clica(`#lang-nav [data-tab="${t}"]`); await espera(); }
+    clica('[data-rc="marca"]'); await espera();
+    clica('#mode-switch [data-mode="estudos"]'); await espera();
+  });
+  assert.deepEqual(await armazenado(p), antes, 'nada foi gravado');
   assert.deepEqual(erros, []);
   await ctx.close();
 });

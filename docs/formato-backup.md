@@ -77,13 +77,24 @@ que abrir o arquivo consegue ler o conteúdo. Editar o arquivo à mão faz a ver
      diferente entra com o sufixo `:restaurada:<data>`; com o mesmo conteúdo, não é repetida. Os conflitos de
      restaurações anteriores são sempre acumulados.
 5. **Gravação segura**:
-   1. cópia conferida do que vai mudar em `up_pre_restauracao:<data>` (sem espaço: nada é alterado);
-   2. diário em `up_restauracao_pendente`;
-   3. cada gravação é conferida; se uma falhar, tudo volta ao estado anterior;
-   4. o diário é apagado e o app recarrega (as áreas abertas não gravam mais nada até recarregar).
-6. **Interrupção**: se o app fechar no meio, a próxima abertura encontra o diário e desfaz a restauração antes de qualquer
-   área ler seus dados, com aviso na tela. Se não conseguir desfazer, as áreas ficam bloqueadas para gravação e o aviso
-   oferece a cópia (ver `docs/recuperacao.md`).
+   1. cópia conferida do que vai mudar em `up_pre_restauracao:<data>` (sem espaço: nada é alterado). Depois de
+      conferida, essa cópia **nunca é apagada** pela restauração;
+   2. diário em `up_restauracao_pendente`, conferido, com a *impressão* (tamanho + FNV-1a) de cada gravação prevista.
+      Nenhum registro é gravado antes de o diário estar conferido;
+   3. cada gravação é conferida; se uma falhar, o app desfaz e confere que tudo voltou;
+   4. o diário é apagado **e a remoção é conferida**. O sucesso só aparece depois disso ou, se o diário não sair,
+      com os dados já conferidos (a reabertura conclui a limpeza, ver 6). Depois o app recarrega e as áreas abertas
+      não gravam mais nada até recarregar.
+6. **Reabertura com diário presente** (antes de qualquer área ler seus dados):
+   - diário ilegível: nunca foi conferido, então nenhum registro mudou; é descartado;
+   - todas as gravações previstas estão no aparelho (pela impressão): a restauração **terminou**; só o diário é apagado.
+     Ela **não** é desfeita;
+   - senão, parou no meio: o app desfaz pela cópia, confere e só então apaga o diário, com aviso;
+   - se não conseguir desfazer, ou não conseguir apagar o diário: todas as áreas ficam **bloqueadas para gravação**
+     nesta sessão (bloqueio que nenhuma leitura libera), com aviso simples e a cópia para baixar quando existir
+     (ver `docs/recuperacao.md` §4).
+   - Na sessão em que a falha acontece, se o resultado for incerto (não desfeito ou diário preso), o app também para
+     de gravar até ser reaberto.
 
 Restaurar o mesmo backup de novo não muda nada (nem duplica cópias ou conflitos).
 

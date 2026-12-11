@@ -803,7 +803,7 @@
     }
     else if (a === 'del-mat') { if (confirm('Excluir este material?')) { S.meusMateriais = S.meusMateriais.filter(m => m.id !== id); delete S.mat[id]; save(); render(); } }
     // Backup integral e restauração segura: app/backup.js (validação, prévia, substituir × mesclar, cópia prévia e reversão).
-    else if (a === 'backup') window.UPBackup.exportar().then(() => toast('Cópia salva na pasta de downloads.'), () => toast('Não deu para salvar a cópia neste aparelho.'));
+    else if (a === 'backup') window.UPBackup.exportar().then(() => toast('Arquivo da cópia gerado. Confira se ele está nos seus downloads.'), () => toast('Não deu para salvar a cópia neste aparelho.'));
     else if (a === 'restaurar') window.UPBackup.escolherArquivo();
   });
   main.addEventListener('change', e => {

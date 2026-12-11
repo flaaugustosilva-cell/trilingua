@@ -12,7 +12,7 @@ const ARQUIVOS = ['app/nucleo.js', 'app/migracoes.js', 'dados/ids-legado.js', 'a
 const { FICTICIOS } = require('../navegador/apoio.js');
 
 // Armazenamento falso: cota em caracteres, falhas por chave e "queda" depois de N gravações (app fechado no meio).
-function armazenamento(inicial = {}, { cota = Infinity, falharEm = () => false } = {}) {
+function armazenamento(inicial = {}, { cota = Infinity, falharEm = () => false, falharRemover = () => false } = {}) {
   const m = new Map(Object.entries(inicial));
   const st = {
     gravacoes: 0, caiu: false, cairApos: Infinity,
@@ -26,7 +26,8 @@ function armazenamento(inicial = {}, { cota = Infinity, falharEm = () => false }
       if (falharEm(k) || uso > cota) { const e = new Error('cheio'); e.name = 'QuotaExceededError'; throw e; }
       m.set(k, v); st.gravacoes++;
     },
-    removeItem(k) { if (st.caiu) throw new Error('app fechado'); m.delete(k); },
+    falharRemover,
+    removeItem(k) { if (st.caiu) throw new Error('app fechado'); if (st.falharRemover(k)) throw new Error('remoção recusada'); m.delete(k); },
     _mapa: m
   };
   return st;
@@ -254,12 +255,12 @@ test('restauração interrompida (app fechado no meio): a próxima abertura desf
     const g = carregar(st);
     assert.equal(st.getItem(g.UPBackup.CHAVE_DIARIO), null);
     assert.equal(JSON.stringify(Object.keys(FICTICIOS).map(k => st.getItem(k))), antes, 'corte ' + corte + ': registros iguais aos de antes');
-    assert.ok(g.UPNucleo.problemas().some(p => p.tipo === 'restauracao'), 'o estudante é avisado');
+    assert.ok(g.UPNucleo.problemas().some(p => p.tipo === 'informacao'), 'o estudante é avisado');
   }
 });
 
 test('se não der para desfazer na abertura, as áreas ficam bloqueadas para gravação', () => {
-  const st = armazenamento(Object.assign(doAparelho(), { up_restauracao_pendente: json({ copia: 'up_pre_restauracao:sumiu', chaves: ['up_trilha_v1'], criadas: [] }) }));
+  const st = armazenamento(Object.assign(doAparelho(), { up_restauracao_pendente: json({ copia: 'up_pre_restauracao:sumiu', chaves: ['up_trilha_v1'], criadas: [], alvo: { up_trilha_v1: '1:0' } }) }));
   const g = carregar(st);
   assert.equal(g.UPNucleo.bloqueada('up_trilha_v1'), true);
   assert.equal(g.UPNucleo.gravar('up_trilha_v1', { meta: 1 }), false);
@@ -278,4 +279,119 @@ test('recuperação completa: backup → aparelho vazio → backup de novo dá o
   assert.deepEqual(puro(b2.registros), puro(b1.registros));
   // A única cópia nova é a pré-restauração (registro do estado anterior, vazio).
   assert.deepEqual(Object.keys(b2.copias).filter(k => !k.startsWith(D.PREFIXO_PRE)).sort(), Object.keys(b1.copias).sort());
+});
+
+// ---------------------------------------------------------------- revisão final (11/12): diário de restauração
+const D = 'up_restauracao_pendente';
+const planoTrilhaLibras = { ok: true, registros: { up_trilha_v1: { meta: 10, en: { feitas: { 'FICTICIO-NOVA': 1 }, erros: {} } }, up_libras_v1: { sinais: { 'FICTICIO-NOVO': {} } } },
+  copias: { 'up_quarentena:z:1': 'Z' }, criadoEm: '', migracoes: [], avisos: [] };
+const valores = st => JSON.stringify(Object.keys(FICTICIOS).concat(['up_quarentena:z:1']).map(k => st.getItem(k)));
+
+test('diário que não sai no fim: sucesso conferido, e a reabertura conclui sem desfazer', () => {
+  const st = armazenamento(doAparelho(), { falharRemover: k => k === D });
+  const B = carregar(st).UPBackup;
+  const r = B.aplicar(B.planejar(planoTrilhaLibras, 'substituir', st), st);
+  assert.equal(r.ok, true);
+  assert.equal(r.diarioPendente, true, 'a pendência é informada, não escondida');
+  assert.notEqual(st.getItem(D), null);
+  const depois = valores(st);
+  // Reabertura com o armazenamento normal.
+  st.falharRemover = () => false;
+  const g = carregar(st);
+  assert.equal(st.getItem(D), null, 'diário limpo');
+  assert.equal(valores(st), depois, 'a restauração concluída NÃO foi desfeita');
+  assert.equal(JSON.parse(st.getItem('up_trilha_v1')).en.feitas['FICTICIO-NOVA'], 1);
+  assert.equal(g.UPNucleo.problemas().length, 0, 'sem aviso: nada a resolver');
+  assert.equal(g.UPNucleo.gravar('up_trilha_v1', { meta: 1 }), true, 'gravações liberadas');
+  // Reabertura seguinte: nada a fazer.
+  const g2 = carregar(st);
+  assert.equal(g2.UPBackup.recuperar(st).estado, 'nada');
+});
+
+test('diário que continua sem sair na reabertura: dados preservados e gravações bloqueadas', () => {
+  const st = armazenamento(doAparelho(), { falharRemover: k => k === D });
+  const B = carregar(st).UPBackup;
+  B.aplicar(B.planejar(planoTrilhaLibras, 'substituir', st), st);
+  const depois = valores(st);
+  const g = carregar(st); // a remoção continua falhando
+  assert.equal(valores(st), depois, 'nada desfeito');
+  for (const k of Object.keys(FICTICIOS)) assert.equal(g.UPNucleo.gravar(k, { FICTICIO: 1 }), false, 'bloqueada: ' + k);
+  assert.equal(valores(st), depois, 'nenhuma gravação passou');
+  const av = g.UPNucleo.problemas().find(p => p.tipo === 'restauracao');
+  assert.ok(av && /nada será salvo/.test(av.mensagem));
+});
+
+test('app fechado depois de todas as gravações e antes de apagar o diário: a reabertura conclui, não desfaz', () => {
+  const st = armazenamento(doAparelho(), { falharRemover: k => k === D });
+  st.falharRemover = k => { if (k === D) { st.caiu = true; return true; } return false; }; // "fecha" exatamente aí
+  const B = carregar(st).UPBackup;
+  B.aplicar(B.planejar(planoTrilhaLibras, 'substituir', st), st);
+  const depois = valores(st);
+  st.caiu = false; st.falharRemover = () => false;
+  carregar(st);
+  assert.equal(st.getItem(D), null);
+  assert.equal(valores(st), depois);
+});
+
+test('falha ao desfazer durante a restauração: resultado incerto informado; a reabertura desfaz e confere', () => {
+  const inicial = doAparelho();
+  const st = armazenamento(inicial);
+  const B = carregar(st).UPBackup;
+  const antes = valores(st);
+  let n = 0; const original = st.setItem;
+  st.setItem = function (k, v) { if (k === 'up_libras_v1' || (k === 'up_trilha_v1' && ++n > 1)) { const e = new Error('cheio'); e.name = 'QuotaExceededError'; throw e; } return original.call(st, k, v); };
+  const r = B.aplicar(B.planejar(planoTrilhaLibras, 'substituir', st), st);
+  assert.equal(r.ok, false);
+  assert.equal(r.desfeito, false, 'não conseguiu devolver a Trilha');
+  assert.equal(r.diarioPendente, true, 'diário mantido: a reabertura sabe que há algo a resolver');
+  assert.ok(st.getItem(r.copia), 'cópia anterior disponível');
+  st.setItem = original;
+  const g = carregar(st);
+  assert.equal(valores(st), antes, 'estado anterior de volta');
+  assert.equal(st.getItem(D), null);
+  assert.ok(st.getItem(r.copia), 'a cópia anterior continua guardada');
+  assert.ok(g.UPNucleo.problemas().some(p => p.tipo === 'informacao'));
+});
+
+test('desfazer funciona mas o diário não sai: gravações bloqueadas até resolver; leitura não libera o bloqueio', () => {
+  const st = armazenamento(Object.assign(doAparelho(), { up_recomendacoes_v1: '{QUEBRADO' }), { falharRemover: k => k === D });
+  const B = carregar(st).UPBackup;
+  st.cairApos = st.gravacoes + 3; // cópia + diário + 1 registro
+  B.aplicar(B.planejar(planoTrilhaLibras, 'substituir', st), st);
+  st.caiu = false; st.cairApos = Infinity;
+  const g = carregar(st);
+  assert.equal(st.getItem('up_trilha_v1'), json(FICTICIOS.up_trilha_v1), 'desfeito');
+  assert.notEqual(st.getItem(D), null);
+  // Uma área lê um registro ilegível: a quarentena funciona, mas o bloqueio da restauração continua.
+  assert.equal(g.UPNucleo.ler('up_recomendacoes_v1').estado, 'ilegivel');
+  assert.equal(g.UPNucleo.gravar('up_recomendacoes_v1', { marcas: {} }), false);
+  assert.equal(g.UPNucleo.gravar('up_universidade_v1', {}), false);
+  assert.equal(st.getItem('up_recomendacoes_v1'), '{QUEBRADO');
+});
+
+test('diário gravado pela metade e impossível de apagar: nada nos registros, reabertura resolve', () => {
+  const st = armazenamento(doAparelho());
+  const B = carregar(st).UPBackup;
+  const antes = valores(st);
+  const original = st.setItem;
+  st.setItem = function (k, v) { if (k === D) { original.call(st, k, v.slice(0, 20)); throw new Error('falhou no meio'); } return original.call(st, k, v); };
+  st.falharRemover = k => k === D;
+  const r = B.aplicar(B.planejar(planoTrilhaLibras, 'substituir', st), st);
+  assert.equal(r.ok, false);
+  assert.equal(r.etapa, 'diario');
+  assert.equal(r.diarioPendente, true);
+  assert.equal(valores(st), antes, 'nenhum registro alterado');
+  st.setItem = original; st.falharRemover = () => false;
+  const g = carregar(st);
+  assert.equal(valores(st), antes);
+  // Diário ilegível nunca foi conferido, então nenhum registro mudou: é descartado e o app segue normal.
+  assert.equal(st.getItem(D), null);
+  assert.equal(g.UPNucleo.bloqueada('up_trilha_v1'), false);
+});
+
+test('impressão: distingue conteúdos e reconhece o mesmo texto', () => {
+  const { UPBackup: B } = carregar(armazenamento());
+  assert.equal(B.impressao('abc'), B.impressao('abc'));
+  assert.notEqual(B.impressao('{"a":1}'), B.impressao('{"a":2}'));
+  assert.equal(B.impressao(null), null);
 });

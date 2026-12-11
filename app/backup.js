@@ -288,74 +288,122 @@
   // ---------------------------------------------------------------- aplicar, com cópia prévia, diário e reversão
   function confere(st, k, t) { try { return st.getItem(k) === t; } catch (e) { return false; } }
 
-  // Retorna { ok, copia, etapa, erro, desfeito }.
+  // Impressão de um texto (tamanho + FNV-1a de 32 bits). Serve só para reconhecer, na reabertura, se uma gravação
+  // chegou ao fim. Não é verificação de segurança.
+  function impressao(t) {
+    if (t === null || t === undefined) return null;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return t.length + ':' + h.toString(16);
+  }
+  const ler = (st, k) => { try { return st.getItem(k); } catch (e) { return undefined; } };
+  // Remove e confere. Retorna true só se a chave não existe mais.
+  function remover(st, k) { try { st.removeItem(k); } catch (e) {} return ler(st, k) === null; }
+
+  // Retorna { ok, copia, etapa, erro, desfeito, diarioPendente }.
+  // ok: true só depois de conferir cada gravação. Se o diário não puder ser apagado no fim, ok continua true
+  // (os dados estão gravados e conferidos), mas diarioPendente avisa que a próxima abertura precisa concluir a limpeza
+  // — ela reconhece pela impressão que a restauração terminou e NÃO a desfaz.
   function aplicar(plano, storage, quando) {
     const st = storage || storagePadrao(), em = quando || agora();
     if (!st) return { ok: false, etapa: 'armazenamento', erro: 'armazenamento indisponível' };
     if (!plano.mudancas) return { ok: true, copia: null, nada: true };
-    try { if (st.getItem(CHAVE_DIARIO) !== null) return { ok: false, etapa: 'pendente', erro: 'há uma restauração anterior incompleta' }; }
-    catch (e) { return { ok: false, etapa: 'armazenamento', erro: String(e && e.message || e) }; }
+    const pend = ler(st, CHAVE_DIARIO);
+    if (pend === undefined) return { ok: false, etapa: 'armazenamento', erro: 'não foi possível ler o armazenamento' };
+    if (pend !== null) return { ok: false, etapa: 'pendente', erro: 'há uma restauração anterior incompleta' };
     const anteriores = {};
-    for (const k of Object.keys(plano.escritas)) { try { anteriores[k] = st.getItem(k); } catch (e) { return { ok: false, etapa: 'leitura', erro: String(e && e.message || e) }; } }
-    for (const k of Object.keys(plano.criar)) { if (st.getItem(k) !== null) return { ok: false, etapa: 'plano', erro: 'a cópia ' + k + ' apareceu durante a restauração' }; }
-    // 1. Cópia do estado atual (só o que vai mudar), conferida.
-    let copia = PREFIXO_PRE + em; for (let i = 2; st.getItem(copia) !== null; i++) copia = PREFIXO_PRE + em + ':' + i;
+    for (const k of Object.keys(plano.escritas)) { const t = ler(st, k); if (t === undefined) return { ok: false, etapa: 'leitura', erro: 'não foi possível ler ' + k }; anteriores[k] = t; }
+    for (const k of Object.keys(plano.criar)) { if (ler(st, k) !== null) return { ok: false, etapa: 'plano', erro: 'a cópia ' + k + ' apareceu durante a restauração' }; }
+    // 1. Cópia do estado atual (só o que vai mudar), conferida. Nunca é apagada depois de conferida.
+    let copia = PREFIXO_PRE + em; for (let i = 2; ler(st, copia) !== null; i++) copia = PREFIXO_PRE + em + ':' + i;
     const textoCopia = JSON.stringify({ formato: 'up-pre-restauracao/1', em, anteriores });
-    try { st.setItem(copia, textoCopia); } catch (e) { tentarRemover(st, copia); return { ok: false, etapa: 'copia', erro: nomeErro(e) }; }
-    if (!confere(st, copia, textoCopia)) { tentarRemover(st, copia); return { ok: false, etapa: 'copia', erro: 'cópia prévia não conferiu' }; }
-    // 2. Diário: se o app fechar no meio, a próxima abertura desfaz.
-    const diario = JSON.stringify({ copia, chaves: Object.keys(plano.escritas), criadas: Object.keys(plano.criar), inicio: em });
-    try { st.setItem(CHAVE_DIARIO, diario); } catch (e) { tentarRemover(st, CHAVE_DIARIO); tentarRemover(st, copia); return { ok: false, etapa: 'diario', erro: nomeErro(e) }; }
-    if (!confere(st, CHAVE_DIARIO, diario)) { tentarRemover(st, CHAVE_DIARIO); tentarRemover(st, copia); return { ok: false, etapa: 'diario', erro: 'diário não conferiu' }; }
+    try { st.setItem(copia, textoCopia); } catch (e) { remover(st, copia); return { ok: false, etapa: 'copia', erro: nomeErro(e) }; }
+    if (!confere(st, copia, textoCopia)) { remover(st, copia); return { ok: false, etapa: 'copia', erro: 'cópia prévia não conferiu' }; }
+    // 2. Diário, com a impressão do que será gravado: na reabertura distingue "terminou" de "parou no meio".
+    const alvo = {};
+    for (const [k, t] of Object.entries(plano.escritas).concat(Object.entries(plano.criar))) alvo[k] = impressao(t);
+    const diario = JSON.stringify({ versao: 2, copia, chaves: Object.keys(plano.escritas), criadas: Object.keys(plano.criar), alvo, inicio: em });
+    let erroDiario = null;
+    try { st.setItem(CHAVE_DIARIO, diario); if (!confere(st, CHAVE_DIARIO, diario)) erroDiario = 'diário não conferiu'; } catch (e) { erroDiario = nomeErro(e); }
+    if (erroDiario) {
+      // Nada foi gravado nos registros. Se o diário incompleto não sair, a próxima abertura o trata (a cópia fica).
+      const limpo = remover(st, CHAVE_DIARIO);
+      return { ok: false, etapa: 'diario', erro: erroDiario, copia, diarioPendente: !limpo };
+    }
     // 3. Gravações, cada uma conferida. Registros principais primeiro, depois as cópias.
     const ordem = Object.entries(plano.escritas).concat(Object.entries(plano.criar));
     for (const [k, t] of ordem) {
       let erro = null;
       try { st.setItem(k, t); if (!confere(st, k, t)) erro = 'gravação não conferiu'; } catch (e) { erro = nomeErro(e); }
-      if (erro) { const desfeito = desfazer(st); return { ok: false, etapa: 'gravacao', chave: k, erro, copia, desfeito }; }
+      if (erro) { const r = desfazer(st); return { ok: false, etapa: 'gravacao', chave: k, erro, copia, desfeito: r.desfeito, diarioPendente: !r.diarioApagado }; }
     }
-    // 4. Concluído.
-    tentarRemover(st, CHAVE_DIARIO);
-    return { ok: true, copia };
+    // 4. Concluído: apaga o diário e confere.
+    const apagado = remover(st, CHAVE_DIARIO);
+    return { ok: true, copia, diarioPendente: !apagado };
   }
   const nomeErro = e => String(e && (e.name === 'QuotaExceededError' ? 'sem espaço no armazenamento' : e.message || e.name) || e);
-  function tentarRemover(st, k) { try { st.removeItem(k); } catch (e) {} }
 
-  // Volta ao estado anterior a partir do diário e da cópia. Retorna true se desfez tudo (e apaga o diário).
+  // Volta ao estado anterior a partir do diário e da cópia (que nunca é apagada).
+  // Retorna { desfeito, diarioApagado }: desfeito = todos os registros conferidos iguais aos de antes.
   function desfazer(storage) {
     const st = storage || storagePadrao();
     let d, c;
-    try { d = JSON.parse(st.getItem(CHAVE_DIARIO)); c = JSON.parse(st.getItem(d.copia)); } catch (e) { return false; }
-    if (!ehObj(d) || !ehObj(c) || !ehObj(c.anteriores)) return false;
+    try { d = JSON.parse(st.getItem(CHAVE_DIARIO)); c = JSON.parse(st.getItem(d.copia)); } catch (e) { return { desfeito: false, diarioApagado: false }; }
+    if (!ehObj(d) || !ehObj(c) || !ehObj(c.anteriores)) return { desfeito: false, diarioApagado: false };
     let ok = true;
     // Primeiro remove o que a restauração criou (libera espaço), depois devolve os valores anteriores.
-    for (const k of d.criadas || []) { try { st.removeItem(k); } catch (e) { ok = false; } }
+    for (const k of d.criadas || []) if (!remover(st, k)) ok = false;
     for (const [k, t] of Object.entries(c.anteriores)) {
-      try { if (t === null) st.removeItem(k); else st.setItem(k, t); if (st.getItem(k) !== t) ok = false; } catch (e) { ok = false; }
+      try { if (t === null) st.removeItem(k); else st.setItem(k, t); } catch (e) {}
+      if (ler(st, k) !== t) ok = false;
     }
-    if (ok) tentarRemover(st, CHAVE_DIARIO);
-    return ok;
+    // O diário só sai quando tudo voltou: se sair antes, ninguém mais saberia que algo ficou pela metade.
+    const diarioApagado = ok ? remover(st, CHAVE_DIARIO) : false;
+    return { desfeito: ok, diarioApagado };
   }
 
-  // Na abertura do app (antes de qualquer área ler seus dados): restauração interrompida é desfeita.
+  // A restauração descrita no diário chegou ao fim? (todas as gravações estão no aparelho, conferidas pela impressão)
+  function terminou(st, d) {
+    if (!ehObj(d) || !ehObj(d.alvo)) return false;
+    const ks = Object.keys(d.alvo);
+    return ks.length > 0 && ks.every(k => impressao(ler(st, k)) === d.alvo[k]);
+  }
+
+  // Na abertura do app (antes de qualquer área ler seus dados).
+  // estado: 'nada' | 'descartado' (diário incompleto; nenhum registro tinha mudado) | 'concluida' (terminou; só faltava apagar o diário) | 'desfeita' (parou no meio e foi desfeita)
+  //       | 'travada' (situação resolvida nos dados, mas o diário não sai: gravações bloqueadas nesta sessão)
+  //       | 'falhou' (não foi possível desfazer: gravações bloqueadas) | 'indisponivel'
   function recuperar(storage) {
     const st = storage || storagePadrao();
-    let t; try { t = st && st.getItem(CHAVE_DIARIO); } catch (e) { return { estado: 'indisponivel' }; }
-    if (t === null || t === undefined) return { estado: 'nada' };
-    let copia = ''; try { copia = JSON.parse(t).copia || ''; } catch (e) {}
-    if (desfazer(st)) return { estado: 'desfeita', copia };
-    return { estado: 'falhou', copia };
+    const t = st ? ler(st, CHAVE_DIARIO) : undefined;
+    if (t === undefined) return { estado: 'indisponivel' };
+    if (t === null) return { estado: 'nada' };
+    let d = null; try { d = JSON.parse(t); } catch (e) {}
+    const copia = (ehObj(d) && typeof d.copia === 'string' && d.copia) || '';
+    const copiaExiste = !!copia && typeof ler(st, copia) === 'string';
+    // Diário ilegível = nunca chegou a ser conferido, e aplicar() só grava registros depois de conferir o diário.
+    // Então nenhum registro foi alterado: basta descartá-lo.
+    if (!ehObj(d) || !Array.isArray(d.chaves)) return remover(st, CHAVE_DIARIO) ? { estado: 'descartado' } : { estado: 'travada', copia, copiaExiste, de: 'descartado' };
+    if (terminou(st, d)) return remover(st, CHAVE_DIARIO) ? { estado: 'concluida', copia, copiaExiste } : { estado: 'travada', copia, copiaExiste, de: 'concluida' };
+    const r = desfazer(st);
+    if (r.desfeito && r.diarioApagado) return { estado: 'desfeita', copia, copiaExiste };
+    if (r.desfeito) return { estado: 'travada', copia, copiaExiste, de: 'desfeita' };
+    return { estado: 'falhou', copia, copiaExiste };
   }
 
   // ---------------------------------------------------------------- abertura do app
   const N = g.UPNucleo;
   const rec = recuperar();
   if (N && N.aviso) {
-    if (rec.estado === 'desfeita') N.aviso('restauracao', rec.copia, 'A última recuperação de cópia não terminou (o app foi fechado ou faltou espaço). Seus estudos voltaram a ser como antes; nada se perdeu. Você pode tentar de novo.');
-    if (rec.estado === 'falhou') {
-      // Não foi possível desfazer: as áreas não podem gravar por cima até resolver (docs/recuperacao.md).
+    if (rec.estado === 'desfeita') N.aviso('informacao', '', 'A última recuperação de cópia não terminou. O app desfez o que tinha começado e conferiu: seus estudos estão como antes dela. Você pode tentar de novo.');
+    if (rec.estado === 'travada' || rec.estado === 'falhou') {
+      // Situação incerta: nenhuma área grava por cima até resolver (docs/recuperacao.md §4). A cópia anterior fica guardada.
       PRINCIPAIS.forEach(k => N.bloquear(k, 'restauração incompleta', true));
-      N.aviso('restauracao', rec.copia, 'A última recuperação de cópia não terminou e não deu para desfazer sozinho. Para nada se perder, o app não vai salvar mudanças por enquanto. Toque em "Baixar cópia" e guarde o arquivo; depois peça ajuda (instruções em docs/recuperacao.md).');
+      const base = rec.estado === 'falhou'
+        ? 'A última recuperação de cópia não terminou e o app não conseguiu desfazê-la sozinho.'
+        : 'A última recuperação de cópia deixou uma pendência que o app não conseguiu limpar.';
+      N.aviso('restauracao', rec.copiaExiste ? rec.copia : '', base + ' Para não arriscar seus dados, nada será salvo até isso ser resolvido. '
+        + (rec.copiaExiste ? 'Toque em "Baixar cópia", guarde o arquivo e feche e abra o app de novo. Se o aviso continuar, peça ajuda.' : 'Feche e abra o app de novo. Se o aviso continuar, peça ajuda.'));
     }
   }
 
@@ -498,15 +546,20 @@
         if (r.ok) {
           // As áreas abertas têm os dados antigos na memória: nada mais é gravado nesta sessão e o app recarrega.
           if (N && N.congelar) N.congelar();
-          painel('Pronto!', '<p data-upb="sucesso">Seus estudos foram recuperados. O app vai recarregar em um instante.</p>');
+          painel('Pronto!', `<p data-upb="sucesso" data-pendente="${r.diarioPendente ? 1 : 0}">Seus estudos foram recuperados e conferidos. O app vai recarregar em um instante.</p>`);
           setTimeout(() => { try { g.location.reload(); } catch (e) {} }, 1200);
           return;
         }
-        const [titulo, txt] = r.etapa === 'copia' || r.etapa === 'diario'
-          ? ['Falta espaço neste aparelho', 'O navegador está sem espaço para guardar a cópia de segurança, então a recuperação não foi feita. Nada foi alterado.']
-          : r.etapa === 'gravacao' && r.desfeito ? ['Não deu para recuperar', 'Houve um problema ao gravar (provavelmente falta de espaço). Tudo voltou a ser como antes; nada foi perdido.']
-          : r.etapa === 'gravacao' ? ['A recuperação ficou incompleta', 'Houve um problema ao gravar e não foi possível desfazer agora. Feche e abra o app de novo: ele vai desfazer automaticamente. Seus dados anteriores estão guardados.']
-          : ['Não deu para recuperar', 'Nada foi alterado. Tente de novo.'];
+        // Situação incerta (não desfeita ou pendência no armazenamento): nada mais é gravado até reabrir o app.
+        const incerto = r.diarioPendente || (r.etapa === 'gravacao' && !r.desfeito);
+        if (incerto && N && N.congelar) N.congelar();
+        const [titulo, txt] = incerto
+          ? ['A recuperação não terminou', 'Houve um problema ao gravar neste aparelho e o app não conseguiu conferir que tudo voltou ao normal. Uma cópia do que havia antes ficou guardada. Para não arriscar seus dados, nada será salvo agora: feche e abra o app, e ele vai tentar resolver.']
+          : r.etapa === 'copia' || r.etapa === 'diario'
+          ? ['Falta espaço neste aparelho', 'O navegador está sem espaço para guardar uma cópia de segurança antes de recuperar, então a recuperação não foi feita. Seus estudos não foram alterados.']
+          : r.etapa === 'gravacao' ? ['Não deu para recuperar', 'Houve um problema ao gravar (provavelmente falta de espaço). O app desfez o que tinha começado e conferiu: seus estudos estão como antes.']
+          : r.etapa === 'pendente' ? ['Há uma recuperação anterior pendente', 'Feche e abra o app antes de tentar de novo. Seus estudos não foram alterados.']
+          : ['Não deu para recuperar', 'Seus estudos não foram alterados. Tente de novo.'];
         const f = painel(titulo, `<p data-upb="falha" data-etapa="${esc(r.etapa)}">${txt}</p>
           <details><summary>Detalhes</summary><p>Etapa: ${esc(r.etapa)}${r.erro ? ' · ' + esc(r.erro) : ''}</p></details>${botaoFechar()}`);
         ligarFechar(f);
@@ -527,5 +580,5 @@
   }
 
   g.UPBackup = { FORMATO, PRINCIPAIS, CHAVE_DIARIO, CHAVE_CONFLITOS, PREFIXO_PRE, canonico, sha256, resumir, validarRegistro,
-    criar, analisar, planejar, aplicar, desfazer, recuperar, mesclar, nomeArquivo, exportar, escolherArquivo, restaurarTexto };
+    criar, analisar, planejar, aplicar, desfazer, recuperar, terminou, impressao, mesclar, nomeArquivo, exportar, escolherArquivo, restaurarTexto };
 })(typeof window !== 'undefined' ? window : globalThis);

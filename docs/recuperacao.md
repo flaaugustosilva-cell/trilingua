@@ -52,9 +52,10 @@ estado atual em `up_pre_restauracao:<data>`. Formato e regras em `docs/formato-b
 
 ## 4. Restauração interrompida
 
-Se o app fechar no meio de uma restauração, ao reabrir ele desfaz sozinho (usando `up_restauracao_pendente` e a cópia
-`up_pre_restauracao:<data>`) e avisa. Se não conseguir (por exemplo, a cópia sumiu ou o armazenamento recusa gravar),
-as áreas ficam bloqueadas para gravação, para nada ser perdido. Nesse caso:
+Se o app fechar no meio de uma restauração, ao reabrir ele confere o diário `up_restauracao_pendente`: se todas as
+gravações tinham terminado, só limpa o diário; se não, desfaz pela cópia `up_pre_restauracao:<data>`, confere e avisa.
+Se não conseguir desfazer, ou não conseguir apagar o diário, todas as áreas ficam bloqueadas para gravação, para nada
+ser perdido. Nesse caso:
 
 1. Baixe a cópia pelo aviso e faça um backup completo, se possível.
 2. No console: `JSON.parse(localStorage.getItem('up_restauracao_pendente'))` mostra a cópia e as chaves envolvidas.

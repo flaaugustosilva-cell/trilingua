@@ -82,7 +82,7 @@ rep("saveState(); buildVocabQueue(); closeModal(); showToast('Backup restaurado.
 
 # ---------------------------------------------------------------- backup: Idiomas usa o backup integral (app/backup.js, Fase 1 PR 3)
 rep("      document.getElementById('export-btn').addEventListener('click', exportBackup);\n      document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());",
-    "      document.getElementById('export-btn').addEventListener('click', () => window.UPBackup.exportar().then(() => showToast('Cópia salva na pasta de downloads.'), () => showToast('Não consegui gerar o backup aqui.')));\n"
+    "      document.getElementById('export-btn').addEventListener('click', () => window.UPBackup.exportar().then(() => showToast('Arquivo da cópia gerado. Confira se ele está nos seus downloads.'), () => showToast('Não deu para gerar a cópia neste aparelho.')));\n"
     "      document.getElementById('import-btn').addEventListener('click', () => window.UPBackup.escolherArquivo());")
 rep("O progresso fica salvo só neste aparelho. Faça backup de vez em quando.<br>",
     "O progresso fica salvo só neste aparelho. Salve uma cópia de vez em quando e guarde em lugar seguro.<br>")

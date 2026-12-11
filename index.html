@@ -416,10 +416,10 @@
 
   <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
 
-  <script src="app/nucleo.js?v=52e22f135d"></script>
+  <script src="app/nucleo.js?v=3449f0b3db"></script>
   <script src="app/migracoes.js?v=07a3bd7c68"></script>
   <script src="dados/ids-legado.js?v=afddb28fa6"></script>
-  <script src="app/backup.js?v=38d42d34b7"></script>
+  <script src="app/backup.js?v=cbf157c997"></script>
   <script src="dados/curriculo.js?v=4668b46d3d"></script>
   <script src="dados/documentos.js?v=670a9ad025"></script>
   <script src="dados/situacao.js?v=15309ce5db"></script>
@@ -1787,7 +1787,7 @@
       container.querySelectorAll('.vrate-btn').forEach(b => b.addEventListener('click', () => { state.voiceRate = parseFloat(b.dataset.vrate); saveState(); renderMain(); speakText(state.targetLang === 'zh' ? '我想学习。' : 'How do we know?', state.targetLang, 1); }));
       document.getElementById('play-lesson-btn').addEventListener('click', playWholeLesson);
       document.getElementById('open-add-word-btn').addEventListener('click', openAddWord);
-      document.getElementById('export-btn').addEventListener('click', () => window.UPBackup.exportar().then(() => showToast('Cópia salva na pasta de downloads.'), () => showToast('Não consegui gerar o backup aqui.')));
+      document.getElementById('export-btn').addEventListener('click', () => window.UPBackup.exportar().then(() => showToast('Arquivo da cópia gerado. Confira se ele está nos seus downloads.'), () => showToast('Não deu para gerar a cópia neste aparelho.')));
       document.getElementById('import-btn').addEventListener('click', () => window.UPBackup.escolherArquivo());
       container.querySelectorAll('[data-del-word]').forEach(b => b.addEventListener('click', () => {
         const id = b.dataset.delWord;
@@ -1967,7 +1967,7 @@
   <script src="app/revisar.js?v=94306e0c58"></script>
   <script src="app/recomendacoes.js?v=d87d9a3764"></script>
   <script src="app/libras.js?v=2c7d33d1e1"></script>
-  <script src="app/universidade.js?v=efa20f1eed"></script>
+  <script src="app/universidade.js?v=abec27c6cd"></script>
   <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>
 </body>
 </html>
