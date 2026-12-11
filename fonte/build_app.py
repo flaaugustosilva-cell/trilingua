@@ -13,6 +13,7 @@ Entrada:
   dados/unidades/*.js       uma unidade por arquivo (ver dados/unidades/LEIA-ME.md)
   app/nucleo.js             gravação protegida dos dados do estudante (carregado antes de tudo)
   app/migracoes.js          migrações do registro da Universidade (IDs permanentes)
+  app/backup.js             backup integral e restauração segura (desfaz restauração interrompida ao abrir)
   dados/ids-legado.js       tabela congelada IDs antigos → permanentes
   dados/ids-publicados.json IDs já publicados (o build recusa ID removido ou repetido)
   app/universidade.js       lógica da área Universidade
@@ -78,6 +79,13 @@ rep("saveState(); renderMain(); showToast('Palavra removida.');", "const okS = s
 rep("saveState(); buildVocabQueue(); closeModal(); showToast('Progresso zerado.');", "const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Progresso zerado.');")
 rep("saveState(); closeModal(); buildVocabQueue(); showToast('“' + w.pt + '” adicionada!');", "const okS = saveState(); closeModal(); buildVocabQueue(); toastSalvo(okS, '“' + w.pt + '” adicionada!');")
 rep("saveState(); buildVocabQueue(); closeModal(); showToast('Backup restaurado.');", "const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Backup restaurado.');")
+
+# ---------------------------------------------------------------- backup: Idiomas usa o backup integral (app/backup.js, Fase 1 PR 3)
+rep("      document.getElementById('export-btn').addEventListener('click', exportBackup);\n      document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());",
+    "      document.getElementById('export-btn').addEventListener('click', () => window.UPBackup.exportar().then(() => showToast('Backup completo salvo na pasta de downloads.'), () => showToast('Não consegui gerar o backup aqui.')));\n"
+    "      document.getElementById('import-btn').addEventListener('click', () => window.UPBackup.escolherArquivo());")
+rep("O progresso fica salvo só neste aparelho. Faça backup de vez em quando.<br>",
+    "O progresso fica salvo só neste aparelho. O backup é completo (Universidade e Idiomas) e contém registros pessoais: guarde-o em local privado.<br>")
 
 # ---------------------------------------------------------------- unidades do currículo viram aulas na área Idiomas
 rep("    ];\n\n    // =========================================================================\n    // 2. ESTADO E SALVAMENTO",
@@ -290,7 +298,7 @@ def conferir_ids():
 
 
 conferir_ids()
-antes = (script('app/nucleo.js') + script('app/migracoes.js') + script('dados/ids-legado.js') + script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/caderno.js') + script('dados/unidades/_registro.js')
+antes = (script('app/nucleo.js') + script('app/migracoes.js') + script('dados/ids-legado.js') + script('app/backup.js') + script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/caderno.js') + script('dados/unidades/_registro.js')
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
@@ -300,7 +308,7 @@ rep('  </script>\n</body>',
 (root / 'index.html').write_text(s, encoding='utf-8')
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
-assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './app/nucleo.js', './app/migracoes.js', './dados/ids-legado.js',
+assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './app/nucleo.js', './app/migracoes.js', './dados/ids-legado.js', './app/backup.js',
           './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/caderno.js', './dados/unidades/_registro.js', './dados/pronuncia.js', './dados/recomendacoes.js', './app/pronuncia.js', './app/trilha.js', './app/escrita.js', './vendor/hanzi-writer.min.js', './vendor/tracos.json', './app/revisar.js', './app/recomendacoes.js', './app/libras.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')

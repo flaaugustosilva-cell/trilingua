@@ -1,5 +1,19 @@
 # Histórico de mudanças
 
+## Fase 1 · PR 3 — Backup integral e restauração segura (11/12/2026)
+
+- Novo `app/backup.js`: um arquivo (`up-backup/1`) com Universidade, Idiomas (inglês e mandarim), Trilha, Libras,
+  Recomendações, quarentenas, cópias pré-migração e pré-restauração, chaves antigas do TriLingua, conflitos e históricos.
+  SHA-256 para detectar corrupção (não é criptografia). Formato em `docs/formato-backup.md`.
+- Restauração: validação estrutural e de conteúdo antes de qualquer gravação; backups antigos (só Universidade ou só
+  Idiomas) migrados antes de entrar; prévia por área; escolha entre substituir e mesclar (divergências guardadas em
+  `up_conflitos_restauracao`, aparelho prevalece); cópia prévia conferida, diário e reversão automática em falha ou
+  interrupção; cópias nunca sobrescritas; restaurar o mesmo arquivo de novo não duplica nada.
+- Botões na Universidade (Caderno) e em Idiomas › Aulas. A restauração antiga da Universidade (que mesclava sem
+  validar) e a de Idiomas (que trocava sem cópia) saíram.
+- Migração Aula 001 → M01 passou para `app/migracoes.js` (mesmo comportamento), para valer também nos backups.
+- Núcleo: `congelar()` (nada é gravado depois de restaurar, até recarregar), `aviso()` e bloqueio silencioso.
+
 ## Fase 1 · PR 2 — IDs permanentes e migração segura (11/12/2026)
 
 - Perguntas (`p01`...), exercícios (`x01`...) e termos do glossário (slug do termo) de M01.U01–U03 ganharam `id` permanente.

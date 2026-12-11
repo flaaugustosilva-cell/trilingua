@@ -17,6 +17,7 @@
   const bloqueadas = new Set();
   const problemas = [];
   const avisadas = new Set();
+  let congelado = false; // depois de restaurar um backup: nada mais é gravado até recarregar
 
   const storagePadrao = () => { try { return g.localStorage; } catch (e) { return null; } };
   const agora = () => new Date().toISOString();
@@ -72,6 +73,7 @@
 
   // Grava um objeto como JSON. Retorna true se gravou; false se a chave está bloqueada ou a gravação falhou.
   function gravar(chave, valor, storage) {
+    if (congelado) return false;
     if (bloqueadas.has(chave)) {
       // Um aviso por chave basta: se a leitura já avisou (ilegível ou indisponível), não repete.
       if (!avisadas.has('bloq:' + chave) && !avisadas.has('ilegivel:' + chave) && !avisadas.has('indisponivel:' + chave) && !avisadas.has('migracao:' + chave)) registrar({ tipo: 'bloqueada', chave });
@@ -103,7 +105,8 @@
     bloqueada: () => 'Alterações nesta área não estão sendo salvas, para proteger um registro ilegível. Baixe a cópia do registro.',
     gravacao: () => 'Não consegui salvar no aparelho (armazenamento cheio ou bloqueado). As últimas alterações podem se perder. Faça um backup agora.',
     migracao: () => 'Não foi possível atualizar o formato do registro com segurança (sem espaço para a cópia prévia ou validação falhou). Nada foi alterado, mas as alterações desta área não serão salvas até resolver. Faça um backup.',
-    indisponivel: () => 'Não consegui ler o que está salvo neste aparelho. Para não apagar nada, o app não vai salvar alterações desta área até ser reaberto.'
+    indisponivel: () => 'Não consegui ler o que está salvo neste aparelho. Para não apagar nada, o app não vai salvar alterações desta área até ser reaberto.',
+    restauracao: p => p.mensagem || ''
   };
   const NOMES = { up_universidade_v1: 'Universidade', up_idiomas_v2: 'Idiomas', up_trilha_v1: 'Trilha', up_libras_v1: 'Libras', up_recomendacoes_v1: 'Recomendações' };
 
@@ -151,13 +154,20 @@
   }
 
   // Impede gravações numa chave nesta sessão (por exemplo, migração que não pôde ser feita com segurança).
-  function bloquear(chave, motivo) {
+  // silencioso: bloqueia sem aviso próprio (quem chamou já mostrou um aviso que explica).
+  function bloquear(chave, motivo, silencioso) {
     bloqueadas.add(chave);
+    if (silencioso) { avisadas.add('migracao:' + chave); problemas.push({ tipo: 'migracao', chave, erro: motivo || '', em: agora() }); return; }
     registrar({ tipo: 'migracao', chave, erro: motivo || '' });
   }
 
+  // Aviso avulso (por exemplo, restauração de backup interrompida). "chave" pode ser o nome de uma cópia: o botão
+  // "Baixar cópia" baixa o conteúdo dela.
+  function aviso(tipo, chave, mensagem) { registrar({ tipo, chave, mensagem }); }
+
   g.UPNucleo = {
-    ler, gravar, quarentenas, guardarCopia, bloquear, PREFIXO_PRE_MIGRACAO: 'up_pre_migracao:',
+    ler, gravar, quarentenas, guardarCopia, bloquear, aviso, PREFIXO_PRE_MIGRACAO: 'up_pre_migracao:',
+    congelar: () => { congelado = true; },
     bloqueada: chave => bloqueadas.has(chave),
     problemas: () => problemas.map(p => Object.assign({}, p, { bruto: undefined })),
     PREFIXO_QUARENTENA
