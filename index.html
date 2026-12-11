@@ -416,7 +416,7 @@
 
   <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
 
-  <script src="app/nucleo.js?v=9916efbd91"></script>
+  <script src="app/nucleo.js?v=b86bfa2642"></script>
   <script src="dados/curriculo.js?v=4668b46d3d"></script>
   <script src="dados/documentos.js?v=670a9ad025"></script>
   <script src="dados/situacao.js?v=15309ce5db"></script>
@@ -660,19 +660,24 @@
 
     function loadState() {
       try {
-        let lido = window.UPNucleo.ler(STORAGE_KEY);
-        if (lido.estado === 'vazio') { const raw = localStorage.getItem(TRILINGUA_KEY); if (raw) { localStorage.setItem(STORAGE_KEY, raw); lido = window.UPNucleo.ler(STORAGE_KEY); } }
+        const N = window.UPNucleo;
+        const lido = N.ler(STORAGE_KEY);
         if (lido.estado === 'ok') applySaved(lido.valor);
         else if (lido.estado === 'vazio') {
-          const old = localStorage.getItem(OLD_KEY);
-          if (old) { migrateOld(JSON.parse(old)); saveState(); }
+          const tl = N.ler(TRILINGUA_KEY);
+          if (tl.estado === 'ok') { applySaved(tl.valor); N.gravar(STORAGE_KEY, tl.valor); }
+          else if (tl.estado === 'vazio') {
+            const v1 = N.ler(OLD_KEY);
+            if (v1.estado === 'ok') { migrateOld(v1.valor); saveState(); }
+          }
         }
       } catch (e) { /* armazenamento indisponível: segue sem salvar */ }
       state.customWords.forEach(w => { VOCAB[w.id] = { pt: w.pt, en: w.en, zh: w.zh, pinyin: w.pinyin || '', custom: true }; });
     }
 
     function snapshot() { const o = {}; PERSIST.forEach(k => { o[k] = state[k]; }); o.version = 2; o.savedAt = new Date().toISOString(); return o; }
-    function saveState() { window.UPNucleo.gravar(STORAGE_KEY, snapshot()); }
+    function saveState() { return window.UPNucleo.gravar(STORAGE_KEY, snapshot()); }
+    function toastSalvo(ok, msg) { showToast(ok ? msg : 'Não foi salvo neste aparelho. Veja o aviso no topo da tela.'); }
 
     function touchStreak() {
       const t = today();
@@ -1786,7 +1791,7 @@
         state.customWords = state.customWords.filter(w => w.id !== id);
         delete VOCAB[id]; delete state.srs[sKey(id, 'en')]; delete state.srs[sKey(id, 'zh')];
         state.vqueue = state.vqueue.filter(x => x !== id);
-        saveState(); renderMain(); showToast('Palavra removida.');
+        const okS = saveState(); renderMain(); toastSalvo(okS, 'Palavra removida.');
       }));
       document.getElementById('open-reset-btn').addEventListener('click', () => openModal('Zerar progresso?',
         '<p>Isso apaga XP, dias seguidos e todo o histórico de revisão. Suas palavras adicionadas continuam. Não dá para desfazer — salve um backup antes, se quiser.</p>',
@@ -1794,7 +1799,7 @@
          { label: 'Zerar', className: 'px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold', onClick: () => {
            state.xp = 0; state.srs = {}; state.streak = 0; state.lastDay = ''; state.newByDay = { date: '', en: 0, zh: 0 };
            state.skillsCount = { vocab: 0, listen: 0, speak: 0, write: 0 };
-           saveState(); buildVocabQueue(); closeModal(); showToast('Progresso zerado.'); renderMain();
+           const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Progresso zerado.'); renderMain();
          } }]));
     }
 
@@ -1832,7 +1837,7 @@
            if (!CJK.test(w.zh)) { showToast('No campo mandarim, use caracteres chineses (汉字).'); return; }
            state.customWords.push(w);
            VOCAB[w.id] = { pt: w.pt, en: w.en, zh: w.zh, pinyin: w.pinyin, custom: true };
-           saveState(); closeModal(); buildVocabQueue(); showToast('“' + w.pt + '” adicionada!'); renderMain();
+           const okS = saveState(); closeModal(); buildVocabQueue(); toastSalvo(okS, '“' + w.pt + '” adicionada!'); renderMain();
          } }]);
     }
 
@@ -1861,7 +1866,7 @@
                applySaved(data);
                state.customWords = state.customWords.filter(w => w && w.id && w.pt && w.en && w.zh);
                state.customWords.forEach(w => { VOCAB[w.id] = { pt: String(w.pt), en: String(w.en), zh: String(w.zh), pinyin: String(w.pinyin || ''), custom: true }; });
-               saveState(); buildVocabQueue(); closeModal(); showToast('Backup restaurado.'); renderMain();
+               const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Backup restaurado.'); renderMain();
              } }]);
         } catch (err) { showToast('Arquivo de backup inválido.'); }
         e.target.value = '';
@@ -1958,8 +1963,8 @@
   <script src="app/trilha.js?v=78a2accf43"></script>
   <script src="app/revisar.js?v=94306e0c58"></script>
   <script src="app/recomendacoes.js?v=4d9a1f183a"></script>
-  <script src="app/libras.js?v=cdc116761e"></script>
-  <script src="app/universidade.js?v=accb81e175"></script>
+  <script src="app/libras.js?v=2c7d33d1e1"></script>
+  <script src="app/universidade.js?v=144b262115"></script>
   <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>
 </body>
 </html>

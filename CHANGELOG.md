@@ -7,4 +7,6 @@
   - registro ilegível não é mais sobrescrito: vai para `up_quarentena:<chave>:<data>` com cópia conferida; se a cópia falhar, a chave fica bloqueada e o original intacto;
   - falha de gravação mostra aviso na tela, com botão para baixar a cópia do registro.
 - Testes automatizados (`node --test` + Playwright) e GitHub Actions. Ver `testes/LEIA-ME.md`.
+- Revisão do GPT (11/12): leitura que falha também bloqueia a gravação daquela área; a cópia das chaves antigas do
+  TriLingua passa pelo núcleo; mensagens de sucesso só aparecem quando a gravação funcionou.
 - Formato dos registros não mudou: a versão anterior continua lendo os mesmos dados.

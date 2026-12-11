@@ -154,7 +154,7 @@
     else if (a === 'salvar') {
       const r = reg(id);
       el.closest('.lb-pal').querySelectorAll('[data-lb-campo]').forEach(t => { const v = t.value.trim(); if (v) r[t.dataset.lbCampo] = v; else delete r[t.dataset.lbCampo]; });
-      r.editado = hoje(); save(); T.showToast && T.showToast('Descrição salva.'); render();
+      r.editado = hoje(); const ok = save(); T.showToast && T.showToast(ok ? 'Descrição salva.' : 'Não foi salvo neste aparelho. Veja o aviso no topo da tela.'); render();
     }
     else if (a === 'praticar') iniciar(id);
     else if (a === 'sair') { S = null; render(); window.scrollTo(0, 0); }

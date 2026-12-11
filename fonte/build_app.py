@@ -49,13 +49,32 @@ rep("a.download = 'trilingua-backup-' + today() + '.json';", "a.download = 'idio
 # ---------------------------------------------------------------- progresso de idiomas: nova chave, copiada da antiga sem apagá-la
 rep("const STORAGE_KEY = 'trilingua_state_v2';", "const STORAGE_KEY = 'up_idiomas_v2';\n    const TRILINGUA_KEY = 'trilingua_state_v2'; // chave do app TriLingua (mantida como cópia de segurança)")
 # Leitura e gravação protegidas (app/nucleo.js, Fase 1): registro ilegível não é sobrescrito e falha de gravação gera aviso.
-rep("        const raw = localStorage.getItem(STORAGE_KEY);\n        if (raw) applySaved(JSON.parse(raw));\n        else {",
-    "        let lido = window.UPNucleo.ler(STORAGE_KEY);\n"
-    "        if (lido.estado === 'vazio') { const raw = localStorage.getItem(TRILINGUA_KEY); if (raw) { localStorage.setItem(STORAGE_KEY, raw); lido = window.UPNucleo.ler(STORAGE_KEY); } }\n"
-    "        if (lido.estado === 'ok') applySaved(lido.valor);\n"
-    "        else if (lido.estado === 'vazio') {")
+# Cópias das chaves antigas (TriLingua) também passam pelo núcleo: leitura protegida e gravação verificada.
+rep("""        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) applySaved(JSON.parse(raw));
+        else {
+          const old = localStorage.getItem(OLD_KEY);
+          if (old) { migrateOld(JSON.parse(old)); saveState(); }
+        }""",
+    """        const N = window.UPNucleo;
+        const lido = N.ler(STORAGE_KEY);
+        if (lido.estado === 'ok') applySaved(lido.valor);
+        else if (lido.estado === 'vazio') {
+          const tl = N.ler(TRILINGUA_KEY);
+          if (tl.estado === 'ok') { applySaved(tl.valor); N.gravar(STORAGE_KEY, tl.valor); }
+          else if (tl.estado === 'vazio') {
+            const v1 = N.ler(OLD_KEY);
+            if (v1.estado === 'ok') { migrateOld(v1.valor); saveState(); }
+          }
+        }""")
 rep("    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot())); } catch (e) {} }",
-    "    function saveState() { window.UPNucleo.gravar(STORAGE_KEY, snapshot()); }")
+    "    function saveState() { return window.UPNucleo.gravar(STORAGE_KEY, snapshot()); }\n"
+    "    function toastSalvo(ok, msg) { showToast(ok ? msg : 'Não foi salvo neste aparelho. Veja o aviso no topo da tela.'); }")
+# Mensagem de sucesso só quando a gravação funcionou.
+rep("saveState(); renderMain(); showToast('Palavra removida.');", "const okS = saveState(); renderMain(); toastSalvo(okS, 'Palavra removida.');")
+rep("saveState(); buildVocabQueue(); closeModal(); showToast('Progresso zerado.');", "const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Progresso zerado.');")
+rep("saveState(); closeModal(); buildVocabQueue(); showToast('“' + w.pt + '” adicionada!');", "const okS = saveState(); closeModal(); buildVocabQueue(); toastSalvo(okS, '“' + w.pt + '” adicionada!');")
+rep("saveState(); buildVocabQueue(); closeModal(); showToast('Backup restaurado.');", "const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Backup restaurado.');")
 
 # ---------------------------------------------------------------- unidades do currículo viram aulas na área Idiomas
 rep("    ];\n\n    // =========================================================================\n    // 2. ESTADO E SALVAMENTO",

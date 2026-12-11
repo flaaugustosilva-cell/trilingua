@@ -112,3 +112,54 @@ test('cópia das chaves antigas do TriLingua continua funcionando e não apaga a
   assert.equal(u.contrib['M01.U01'][0].contribuicao, 'FICTICIO-ANTIGO');
   await ctx.close();
 });
+
+test('falha temporária de leitura ao abrir: o registro da Universidade não é sobrescrito', async () => {
+  const original = JSON.stringify(FICTICIOS.up_universidade_v1);
+  const { ctx, p } = await abrir(FICTICIOS, { antes: () => {
+    const get = Storage.prototype.getItem; let falhas = 1;
+    Storage.prototype.getItem = function (k) { if (k === 'up_universidade_v1' && falhas-- > 0) throw new DOMException('falha', 'UnknownError'); return get.call(this, k); };
+  } });
+  await usar(p);
+  assert.equal((await armazenado(p)).up_universidade_v1, original);
+  assert.equal(await p.locator('.up-aviso[data-chave="up_universidade_v1"][data-tipo="indisponivel"]').count(), 1);
+  await ctx.close();
+});
+
+test('cópia do TriLingua respeita o núcleo: falha de gravação e registro antigo ilegível', async () => {
+  const antiga = JSON.stringify(FICTICIOS.up_idiomas_v2);
+  // 1) gravação da chave nova falha: a antiga fica, nada é criado e o aviso aparece
+  let r = await abrir({ trilingua_state_v2: antiga }, { antes: () => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k === 'up_idiomas_v2') throw new DOMException('cheio', 'QuotaExceededError'); return set.call(this, k, v); };
+  } });
+  let st = await armazenado(r.p);
+  assert.equal(st.trilingua_state_v2, antiga);
+  assert.equal(st.up_idiomas_v2, undefined);
+  assert.equal(await r.p.evaluate(() => window.__trilingua.state.xp), 4321, 'o progresso antigo é usado mesmo sem gravar');
+  assert.ok(await r.p.locator('.up-aviso[data-chave="up_idiomas_v2"][data-tipo="gravacao"]').count() >= 1);
+  await r.ctx.close();
+  // 2) registro antigo ilegível: vai para quarentena, não é copiado para a chave nova e continua no lugar
+  const quebrado = '{"xp": 1, QUEBRADO';
+  r = await abrir({ trilingua_state_v2: quebrado });
+  st = await armazenado(r.p);
+  assert.equal(st.trilingua_state_v2, quebrado);
+  assert.ok(!st.up_idiomas_v2 || !st.up_idiomas_v2.includes('QUEBRADO'));
+  assert.equal(Object.keys(st).filter(k => k.startsWith('up_quarentena:trilingua_state_v2:')).length, 1);
+  await r.ctx.close();
+});
+
+test('sem falso sucesso: quando a gravação falha, a mensagem diz que não salvou', async () => {
+  const { ctx, p } = await abrir(FICTICIOS, { antes: () => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k === 'up_universidade_v1' && window.__quebrarGravacao) throw new DOMException('cheio', 'QuotaExceededError'); return set.call(this, k, v); };
+  } });
+  await p.evaluate(() => document.querySelector('[data-es="abrir-un"][data-v="M01.U01"]').click());
+  await p.evaluate(() => { window.__quebrarGravacao = true; document.getElementById('ct-c-M01.U01').value = 'FICTICIO-NOVA'; document.querySelector('[data-es="add-contrib"][data-id="M01.U01"]').click(); });
+  const msg = await p.evaluate(() => document.getElementById('toast-msg').textContent);
+  assert.match(msg, /Não foi salvo/);
+  assert.doesNotMatch(msg, /registrada/);
+  // com a gravação funcionando, a mensagem normal volta
+  await p.evaluate(() => { window.__quebrarGravacao = false; document.getElementById('ct-c-M01.U01').value = 'FICTICIO-NOVA-2'; document.querySelector('[data-es="add-contrib"][data-id="M01.U01"]').click(); });
+  assert.equal(await p.evaluate(() => document.getElementById('toast-msg').textContent), 'Contribuição registrada.');
+  await ctx.close();
+});

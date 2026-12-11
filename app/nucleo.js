@@ -6,7 +6,9 @@
 //    cópia exata em "up_quarentena:<chave>:<data>". Só depois de conferir que a cópia é idêntica a chave
 //    é liberada. Se a cópia falhar, a chave continua bloqueada e o original fica onde está.
 // 2. Falha de gravação não é mais silenciosa: aparece um aviso na tela, uma vez por chave e sessão.
-// 3. Nada aqui apaga dados. Quarentenas só saem do aparelho por decisão do estudante (ainda não há botão).
+// 3. Se a leitura falhar (armazenamento indisponível), a chave também fica bloqueada: não se grava por cima
+//    de um registro que não foi lido.
+// 4. Nada aqui apaga dados. Quarentenas só saem do aparelho por decisão do estudante (ainda não há botão).
 // Funciona sem DOM (para os testes em Node): sem "document", só registra os problemas.
 (function (g) {
   'use strict';
@@ -30,7 +32,12 @@
     const st = storage || storagePadrao();
     let bruto;
     try { if (!st) throw new Error('armazenamento indisponível'); bruto = st.getItem(chave); }
-    catch (e) { registrar({ tipo: 'indisponivel', chave, erro: String(e && e.message || e) }); return { estado: 'indisponivel', erro: e }; }
+    catch (e) {
+      // Não foi possível ler: o que está gravado é desconhecido, então nada pode ser gravado por cima nesta sessão.
+      bloqueadas.add(chave);
+      registrar({ tipo: 'indisponivel', chave, erro: String(e && e.message || e) });
+      return { estado: 'indisponivel', erro: e };
+    }
     if (bruto === null || bruto === undefined) return { estado: 'vazio' };
     let valor, erro = null;
     try {
@@ -60,7 +67,8 @@
   // Grava um objeto como JSON. Retorna true se gravou; false se a chave está bloqueada ou a gravação falhou.
   function gravar(chave, valor, storage) {
     if (bloqueadas.has(chave)) {
-      if (!avisadas.has('bloq:' + chave)) registrar({ tipo: 'bloqueada', chave });
+      // Um aviso por chave basta: se a leitura já avisou (ilegível ou indisponível), não repete.
+      if (!avisadas.has('bloq:' + chave) && !avisadas.has('ilegivel:' + chave) && !avisadas.has('indisponivel:' + chave)) registrar({ tipo: 'bloqueada', chave });
       return false;
     }
     const st = storage || storagePadrao();
@@ -88,7 +96,7 @@
       : 'Um registro salvo neste aparelho está ilegível e não pôde ser copiado. Para não perdê-lo, o app não vai gravar nada por cima dele. Baixe a cópia agora.',
     bloqueada: () => 'Alterações nesta área não estão sendo salvas, para proteger um registro ilegível. Baixe a cópia do registro.',
     gravacao: () => 'Não consegui salvar no aparelho (armazenamento cheio ou bloqueado). As últimas alterações podem se perder. Faça um backup agora.',
-    indisponivel: () => 'O armazenamento do aparelho não está disponível neste navegador. Nada será salvo.'
+    indisponivel: () => 'Não consegui ler o que está salvo neste aparelho. Para não apagar nada, o app não vai salvar alterações desta área até ser reaberto.'
   };
   const NOMES = { up_universidade_v1: 'Universidade', up_idiomas_v2: 'Idiomas', up_trilha_v1: 'Trilha', up_libras_v1: 'Libras', up_recomendacoes_v1: 'Recomendações' };
 

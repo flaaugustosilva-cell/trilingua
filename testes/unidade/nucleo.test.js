@@ -73,7 +73,7 @@ test('se a quarentena falhar, o original fica intacto e bloqueado para gravaçã
   assert.equal(N.bloqueada('up_libras_v1'), true);
   assert.equal(N.gravar('up_libras_v1', { novo: true }), false);
   assert.equal(st.getItem('up_libras_v1'), bruto, 'nada foi gravado por cima');
-  assert.ok(N.problemas().some(p => p.tipo === 'bloqueada'));
+  assert.equal(N.problemas().filter(p => p.tipo === 'bloqueada').length, 0, 'o aviso de ilegível já cobre; sem aviso repetido');
 });
 
 test('quarentena que grava mas não confere também mantém o bloqueio', () => {
@@ -107,6 +107,20 @@ test('armazenamento indisponível não derruba a leitura', () => {
   const st = { getItem() { throw new Error('SecurityError'); } };
   const N = nucleo(st);
   assert.equal(N.ler('x').estado, 'indisponivel');
+});
+
+test('falha temporária de leitura: gravação posterior não sobrescreve o registro que não foi lido', () => {
+  const original = '{"un":{"M99.U01":{"conclusao":{"data":"2000-01-02"}}}}';
+  const st = armazenamento({ up_universidade_v1: original });
+  const get = st.getItem; let falhas = 1;
+  st.getItem = k => { if (falhas-- > 0) throw new Error('falha momentânea'); return get(k); };
+  const N = nucleo(st);
+  assert.equal(N.ler('up_universidade_v1').estado, 'indisponivel');
+  assert.equal(N.bloqueada('up_universidade_v1'), true);
+  // a leitura e a gravação voltaram a funcionar, mas o app está com um registro vazio na memória
+  assert.equal(N.gravar('up_universidade_v1', { srs: {} }), false);
+  assert.equal(st.getItem('up_universidade_v1'), original);
+  assert.equal(N.problemas().filter(p => p.tipo === 'bloqueada').length, 0, 'sem aviso repetido');
 });
 
 test('quarentenas lista as cópias guardadas', () => {
