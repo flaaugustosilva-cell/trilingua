@@ -1,0 +1,125 @@
+{
+ "M01.U01": {
+  "b1": {
+   "perguntas": [
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05"
+   ],
+   "praticas": [
+    "x01",
+    "x02",
+    "x03",
+    "x04",
+    "x05",
+    "x06",
+    "x07",
+    "x08",
+    "x09"
+   ],
+   "glossario": [
+    "ceticismo",
+    "ciencia",
+    "conclusao",
+    "conhecimento-cientifico",
+    "conhecimento-empirico",
+    "critica-na-ciencia",
+    "empirismo",
+    "idealismo",
+    "interpretacao",
+    "movimento-aparente",
+    "observacao",
+    "percepcao",
+    "racionalismo",
+    "realidade",
+    "realismo-filosofico",
+    "revisabilidade",
+    "rotacao",
+    "transparencia-na-ciencia"
+   ]
+  }
+ },
+ "M01.U02": {
+  "b1": {
+   "perguntas": [
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05",
+    "p06"
+   ],
+   "praticas": [
+    "x01",
+    "x02",
+    "x03",
+    "x04",
+    "x05",
+    "x06",
+    "x07",
+    "x08",
+    "x09"
+   ],
+   "glossario": [
+    "causalidade",
+    "conhecimento-definicao-classica",
+    "correlacao",
+    "crenca",
+    "doxa",
+    "episteme",
+    "epistemologia",
+    "evidencia",
+    "grupo-de-controle",
+    "independencia-da-evidencia",
+    "justificacao",
+    "problema-de-gettier",
+    "qualidade-da-evidencia",
+    "relevancia-da-evidencia",
+    "replicabilidade",
+    "reprodutibilidade",
+    "suspensao-do-julgamento",
+    "verdade"
+   ]
+  }
+ },
+ "M01.U03": {
+  "b1": {
+   "perguntas": [
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05"
+   ],
+   "praticas": [
+    "x01",
+    "x02",
+    "x03",
+    "x04",
+    "x05",
+    "x06",
+    "x07",
+    "x08",
+    "x09"
+   ],
+   "glossario": [
+    "afirmacao-empirica",
+    "afirmacao-estetica",
+    "afirmacao-metafisica-ou-religiosa",
+    "confirmacao",
+    "falseabilidade",
+    "hipotese",
+    "modelo-geocentrico",
+    "modelo-heliocentrico",
+    "opiniao",
+    "paradigma",
+    "previsao",
+    "refutacao",
+    "revisao",
+    "variavel-controlada"
+   ]
+  }
+ }
+}

@@ -53,6 +53,7 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `fonte/build_app.py` | Gera o app |
 | `fonte/idiomas-base.html` | Motor de idiomas do TriLingua, sem alterações |
 | `app/nucleo.js` | Gravação protegida dos dados do estudante (quarentena de registro ilegível, aviso de falha de gravação) |
+| `app/migracoes.js`, `dados/ids-legado.js`, `dados/ids-publicados.json` | IDs permanentes: migração do progresso antigo e registro de IDs publicados (o build recusa ID removido) |
 | `app/universidade.js` | Área Universidade |
 | `app/trilha.js`, `fonte/trilha.css` | Trilha de lições de idiomas |
 | `app/pronuncia.js`, `dados/pronuncia.js` | Guia de pronúncia |

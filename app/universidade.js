@@ -88,7 +88,7 @@
       D.aulas.push({ id, unidade: u.codigo, aula: u.codigo, etapa: e.nome || `Bloco ${i + 1}`, titulo: e.titulo || (doc ? doc.titulo : u.codigo),
         area: e.area || (doc ? doc.titulo : ''), ideia: e.ideia || '', pontos: e.pontos || [], perguntas: e.perguntas || [], mapa: e.mapa || '' });
       if (Array.isArray(e.praticas) && e.praticas.length) D.praticas[id] = e.praticas;
-      (e.glossario || []).forEach(g => D.glossario.push({ t: g.t, d: g.d, e: id }));
+      (e.glossario || []).forEach(g => D.glossario.push({ id: g.id, t: g.t, d: g.d, e: id }));
     });
     (u.referencias || []).forEach((r, i) => D.materiais.push(Object.assign({ id: `${u.codigo}:ref${i + 1}`, etapas: ids.slice(), unidade: u.codigo }, r)));
   });
@@ -103,9 +103,10 @@
     pratica: {}, mapas: {}, vertentes: {}, vozVariada: false, un: {}, unAberta: '', modAberto: 'M01', contrib: {} };
   // Leitura protegida (app/nucleo.js): registro ilegível não é sobrescrito; vai para quarentena com aviso.
   const N = window.UPNucleo;
+  let brutoLido = null; // texto exato lido do aparelho, para a cópia antes de qualquer migração
   {
     const lido = N.ler(KEY);
-    if (lido.estado === 'ok') Object.assign(S, lido.valor);
+    if (lido.estado === 'ok') { brutoLido = lido.bruto; Object.assign(S, lido.valor); }
     else if (lido.estado === 'vazio') {
       // Copia (sem apagar) o progresso da área Estudos do TriLingua de teste.
       const antigo = N.ler(KEY_ANTIGA);
@@ -125,6 +126,25 @@
     if (M[S.filtro]) { S.filtro = M[S.filtro]; mudou = true; }
     if (S.contrib['AULA-001']) { (S.contrib['M01.U01'] = S.contrib['M01.U01'] || []).push(...S.contrib['AULA-001']); delete S.contrib['AULA-001']; mudou = true; }
     if (mudou) S.migracoes = (S.migracoes || []).concat([{ em: new Date().toISOString(), de: 'Aula 001', para: 'M01.U01–U03' }]);
+  })();
+  // 11/12/2026 (Fase 1): cartões passam a usar IDs permanentes (dados/ids-legado.js + app/migracoes.js).
+  // Cópia prévia conferida em up_pre_migracao:..., validação antes de substituir e conflitos guardados à parte.
+  // Roda sempre que houver IDs antigos no registro (inclusive progresso feito numa versão anterior após reversão).
+  (function migrarIds() {
+    const M = window.UPMigracoes, L = window.UP_IDS_LEGADO;
+    if (!M || !L || N.bloqueada(KEY)) return;
+    if (!M.pendentesIds(S, L) && (S.esquema || 1) >= M.ESQUEMA_ATUAL) return;
+    let copia = null;
+    if (brutoLido) { copia = N.guardarCopia(N.PREFIXO_PRE_MIGRACAO, KEY, brutoLido); if (!copia) { N.bloquear(KEY, 'sem espaço para a cópia prévia'); return; } }
+    const antes = JSON.parse(JSON.stringify(S));
+    const { estado } = M.idsPermanentes(antes, L);
+    const erros = M.validarIds(antes, estado, L);
+    if (erros.length) { N.bloquear(KEY, erros.slice(0, 3).join('; ')); return; }
+    if (copia && estado.migracoes && estado.migracoes.length) estado.migracoes[estado.migracoes.length - 1].copia = copia;
+    Object.keys(S).forEach(k => { delete S[k]; });
+    Object.assign(S, estado);
+    // Se esta gravação falhar, o registro antigo continua no aparelho e a migração é refeita na próxima abertura.
+    N.gravar(KEY, S);
   })();
   // 11/12/2026: a Universidade passou a ter 4 áreas (Caderno, Exercícios, Aulas, Biblioteca).
   if (S.tab === 'curriculo') S.tab = 'caderno';
@@ -315,8 +335,9 @@
   let queue = [], current = null, revealed = false, sessionDone = 0, minhaExplicacao = '';
   function allCards() {
     const cards = [];
-    D.aulas.forEach(a => a.perguntas.forEach((p, i) => cards.push({ id: `q:${a.id}:${i}`, tipo: 'Pergunta', aulaId: a.id, frente: p.q, verso: p.a })));
-    D.glossario.forEach(g => cards.push({ id: `g:${g.t}`, tipo: 'Termo', aulaId: g.e, frente: g.t, verso: g.d }));
+    // IDs permanentes (Fase 1): pergunta e termo têm "id" no arquivo da unidade; o build recusa ID faltando ou removido.
+    D.aulas.forEach(a => a.perguntas.forEach((p, i) => cards.push({ id: `q:${a.id}:${p.id || i}`, tipo: 'Pergunta', aulaId: a.id, frente: p.q, verso: p.a })));
+    D.glossario.forEach(g => cards.push({ id: g.id ? `g:${g.e.split(':')[0]}:${g.id}` : `g:${g.t}`, tipo: 'Termo', aulaId: g.e, frente: g.t, verso: g.d }));
     return cards;
   }
   const filtered = () => allCards().filter(c => S.filtro === 'all' || (S.filtro === 'perguntas' ? c.tipo === 'Pergunta' : S.filtro === 'termos' ? c.tipo === 'Termo' : c.aulaId === S.filtro));

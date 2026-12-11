@@ -8,7 +8,8 @@
 // 2. Falha de gravação não é mais silenciosa: aparece um aviso na tela, uma vez por chave e sessão.
 // 3. Se a leitura falhar (armazenamento indisponível), a chave também fica bloqueada: não se grava por cima
 //    de um registro que não foi lido.
-// 4. Nada aqui apaga dados. Quarentenas só saem do aparelho por decisão do estudante (ainda não há botão).
+// 4. Antes de mudar o formato de um registro, guardarCopia() faz uma cópia conferida em "up_pre_migracao:...".
+// 5. Nada aqui apaga dados. Quarentenas só saem do aparelho por decisão do estudante (ainda não há botão).
 // Funciona sem DOM (para os testes em Node): sem "document", só registra os problemas.
 (function (g) {
   'use strict';
@@ -53,10 +54,15 @@
     return { estado: 'ilegivel', bruto, quarentena, erro };
   }
 
-  function copiarParaQuarentena(chave, bruto, st) {
-    // Se já existe uma cópia idêntica (o app foi reaberto antes de gravar algo novo), reaproveita.
-    try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith(PREFIXO_QUARENTENA + chave + ':') && st.getItem(k) === bruto) return k; } } catch (e) {}
-    const nome = PREFIXO_QUARENTENA + chave + ':' + agora();
+  const copiarParaQuarentena = (chave, bruto, st) => guardarCopia(PREFIXO_QUARENTENA, chave, bruto, st);
+
+  // Guarda uma cópia exata de "bruto" em "<prefixo><chave>:<data>" e confere. Retorna o nome ou null.
+  // Se já existe uma cópia idêntica com o mesmo prefixo (o app foi reaberto no meio do caminho), reaproveita.
+  function guardarCopia(prefixo, chave, bruto, storage) {
+    const st = storage || storagePadrao();
+    if (!st || typeof bruto !== 'string') return null;
+    try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith(prefixo + chave + ':') && st.getItem(k) === bruto) return k; } } catch (e) {}
+    const nome = prefixo + chave + ':' + agora();
     try {
       st.setItem(nome, bruto);
       if (st.getItem(nome) === bruto) return nome;
@@ -68,7 +74,7 @@
   function gravar(chave, valor, storage) {
     if (bloqueadas.has(chave)) {
       // Um aviso por chave basta: se a leitura já avisou (ilegível ou indisponível), não repete.
-      if (!avisadas.has('bloq:' + chave) && !avisadas.has('ilegivel:' + chave) && !avisadas.has('indisponivel:' + chave)) registrar({ tipo: 'bloqueada', chave });
+      if (!avisadas.has('bloq:' + chave) && !avisadas.has('ilegivel:' + chave) && !avisadas.has('indisponivel:' + chave) && !avisadas.has('migracao:' + chave)) registrar({ tipo: 'bloqueada', chave });
       return false;
     }
     const st = storage || storagePadrao();
@@ -96,6 +102,7 @@
       : 'Um registro salvo neste aparelho está ilegível e não pôde ser copiado. Para não perdê-lo, o app não vai gravar nada por cima dele. Baixe a cópia agora.',
     bloqueada: () => 'Alterações nesta área não estão sendo salvas, para proteger um registro ilegível. Baixe a cópia do registro.',
     gravacao: () => 'Não consegui salvar no aparelho (armazenamento cheio ou bloqueado). As últimas alterações podem se perder. Faça um backup agora.',
+    migracao: () => 'Não foi possível atualizar o formato do registro com segurança (sem espaço para a cópia prévia ou validação falhou). Nada foi alterado, mas as alterações desta área não serão salvas até resolver. Faça um backup.',
     indisponivel: () => 'Não consegui ler o que está salvo neste aparelho. Para não apagar nada, o app não vai salvar alterações desta área até ser reaberto.'
   };
   const NOMES = { up_universidade_v1: 'Universidade', up_idiomas_v2: 'Idiomas', up_trilha_v1: 'Trilha', up_libras_v1: 'Libras', up_recomendacoes_v1: 'Recomendações' };
@@ -143,8 +150,14 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  // Impede gravações numa chave nesta sessão (por exemplo, migração que não pôde ser feita com segurança).
+  function bloquear(chave, motivo) {
+    bloqueadas.add(chave);
+    registrar({ tipo: 'migracao', chave, erro: motivo || '' });
+  }
+
   g.UPNucleo = {
-    ler, gravar, quarentenas,
+    ler, gravar, quarentenas, guardarCopia, bloquear, PREFIXO_PRE_MIGRACAO: 'up_pre_migracao:',
     bloqueada: chave => bloqueadas.has(chave),
     problemas: () => problemas.map(p => Object.assign({}, p, { bruto: undefined })),
     PREFIXO_QUARENTENA

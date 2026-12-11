@@ -18,17 +18,20 @@ UP.registrarUnidade({
     { id: 'o1', texto: '...', essencial: true, meta: 'D3' }
   ],
 
-  etapas: [                          // blocos de aula; viram cartões (Revisar), exercícios (Praticar) e resumos (Aulas)
-    {
-      id: 'e1', nome: 'Etapa 1', titulo: '...',
-      ideia: '...',                  // síntese auditada
-      pontos: ['...'],
-      perguntas: [{ q: '...', a: '...' }],                  // prática de recuperação
-      praticas: [{ q: '...', ops: ['certa', 'errada'], c: 0, exp: '...' }], // c = índice da alternativa correta
-      glossario: [{ t: 'Termo', d: 'Definição' }],
-      mapa: ''                       // opcional: caminho de um SVG em caderno/
-    }
-  ],
+  // Blocos de aula: viram cartões (Revisar), exercícios (Praticar) e resumos (Aulas).
+  // ESTE BLOCO É JSON (chaves e textos entre aspas duplas, sem comentários): o build confere os IDs nele.
+  // IDs PERMANENTES: toda pergunta (p01, p02...), exercício (x01...) e termo (slug do termo) tem "id".
+  // Depois de publicado, um ID nunca muda nem é removido; para mudar a ordem, só reordene os itens.
+  // Pergunta nova ganha o próximo número livre. O build recusa ID faltando, repetido ou removido.
+  etapas: [{
+    "id": "b1", "nome": "Bloco 1", "titulo": "...",
+    "ideia": "...",
+    "pontos": ["..."],
+    "perguntas": [{ "id": "p01", "q": "...", "a": "..." }],
+    "praticas": [{ "id": "x01", "q": "...", "ops": ["certa", "errada"], "c": 0, "exp": "..." }],
+    "glossario": [{ "id": "termo", "t": "Termo", "d": "Definição" }],
+    "mapa": ""
+  }],
 
   avaliacoes: [                      // tarefas de avaliação por objetivo (inéditas; critério definido antes)
     { objetivo: 'o1', tarefa: '...', criterio: '...' }

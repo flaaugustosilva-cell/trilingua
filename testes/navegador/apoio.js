@@ -23,7 +23,7 @@ function servidor(raiz = RAIZ) {
 
 // Registros fictícios, um por área. Nenhum dado pessoal.
 const FICTICIOS = {
-  up_universidade_v1: { mode: 'estudos', tab: 'caderno', srs: { 'q:M01.U01:b1:0': { ivl: 3, due: 4102444800000, reps: 2 } },
+  up_universidade_v1: { esquema: 2, mode: 'estudos', tab: 'caderno', srs: { 'q:M01.U01:b1:p01': { ivl: 3, due: 4102444800000, reps: 2 } },
     un: { 'M01.U01': { aval: {}, conclusao: { data: '2000-01-02' }, revisoes: [{ data: '2000-01-03', resultado: 'retida', nota: 'FICTICIO-REV', etapa: 0 }], passo: 1, proxima: '2000-01-10' } },
     mapas: { 'M01.U01:b1': [{ a: 'A', r: 'FICTICIO-LIG', b: 'B' }] }, contrib: { 'M01.U01': [{ data: '2000-01-01', agente: 'Estudante', contribuicao: 'FICTICIO-CONTRIB', estado: 'Pendente', destino: 'Caderno' }] },
     mat: {}, meusMateriais: [{ id: 'meu-1', titulo: 'FICTICIO-MAT', autor: '', url: '', tipo: 'Livro', idioma: '' }], pratica: { 'M01.U01:b1': { best: 50, last: 50, date: '2000-01-01' } } },
@@ -35,7 +35,7 @@ const FICTICIOS = {
 
 // Marca, em cada registro, um valor que precisa sobreviver à abertura e ao uso do app.
 const MARCAS = {
-  up_universidade_v1: o => o.contrib['M01.U01'][0].contribuicao === 'FICTICIO-CONTRIB' && o.un['M01.U01'].revisoes[0].nota === 'FICTICIO-REV' && o.mapas['M01.U01:b1'][0].r === 'FICTICIO-LIG' && o.srs['q:M01.U01:b1:0'].reps === 2,
+  up_universidade_v1: o => o.contrib['M01.U01'][0].contribuicao === 'FICTICIO-CONTRIB' && o.un['M01.U01'].revisoes[0].nota === 'FICTICIO-REV' && o.mapas['M01.U01:b1'][0].r === 'FICTICIO-LIG' && o.srs['q:M01.U01:b1:p01'].reps === 2,
   up_idiomas_v2: o => o.xp === 4321 && o.streak >= 0,
   up_trilha_v1: o => o.meta === 30 && o.en.feitas['FICTICIO-LICAO'] === 1,
   up_libras_v1: o => o.sinais['FICTICIO-SINAL'].descricao === 'FICTICIO-DESCRICAO',

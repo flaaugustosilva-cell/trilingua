@@ -13,8 +13,10 @@ Regras (Documentos 02 e 03):
   Ele nunca é calculado a partir de XP, tempo, quantidade ou percentual de exercícios.
 - Trechos que não vêm da aula ficam marcados como sugestão do Claude.
 - Correções da auditoria aumentam `versao` e entram em `auditoria`, sem apagar o histórico.
-- Os IDs de etapas, perguntas e objetivos não devem mudar depois de publicados, porque o progresso
-  salvo no aparelho é ligado a eles.
+- IDs permanentes: etapas, perguntas (`p01`...), exercícios (`x01`...), termos do glossário (slug do termo) e
+  objetivos têm `id`. Depois de publicados, nunca mudam nem são removidos, porque o progresso salvo no aparelho
+  é ligado a eles. O build confere isso com `dados/ids-publicados.json` e recusa ID faltando, repetido ou removido.
+  `dados/ids-legado.js` é a tabela congelada que converte o progresso salvo com os IDs antigos (por posição).
 
 Use só a nomenclatura `Mxx.Uyy`. O caderno virtual tem uma seção por unidade em `fonte/caderno/mxx.md`.
 
