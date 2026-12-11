@@ -506,7 +506,7 @@
           <label class="es-label">Minhas anotações (ficam só neste aparelho)<textarea class="es-input" rows="3" data-es="notas" data-id="${esc(m.id)}" placeholder="Ideias, citações curtas, páginas...">${esc(notas)}</textarea></label></details>
       </div>`;
     }).join('') || '<div class="es-card es-center"><p class="es-muted">Nenhum material deste tipo.</p></div>';
-    return `<div class="es-card"><h2 class="es-h2">Biblioteca</h2><p class="es-muted">Vídeo-aulas, textos, artigos, filmes e atividades sobre o que você está estudando, só fontes grátis e em português (ou legendadas). Separe material acadêmico, divulgação e ficção; uma obra artística contextualiza, mas não é evidência científica.</p><div class="es-chips">${chips}</div>${chipsUn ? `<p class="es-muted">Unidade</p><div class="es-chips">${chipsUn}</div>` : ''}</div>
+    return `<div class="es-card"><h2 class="es-h2">Biblioteca</h2><p class="es-muted">Vídeo-aulas, textos, artigos, filmes e atividades sobre o que você está estudando, só fontes grátis, em português ou legendadas (exceção: 3 interativos visuais em inglês). Separe material acadêmico, divulgação e ficção; uma obra artística contextualiza, mas não é evidência científica.</p><div class="es-chips">${chips}</div>${chipsUn ? `<p class="es-muted">Unidade</p><div class="es-chips">${chipsUn}</div>` : ''}</div>
       ${itens}
       <div class="es-card"><h2 class="es-h2">Adicionar material seu</h2>
         <input class="es-input" id="nm-titulo" placeholder="Título" aria-label="Título">

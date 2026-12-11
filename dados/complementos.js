@@ -1,5 +1,5 @@
 // Universidade Pessoal — materiais compartilhados entre unidades, leitura extensiva de idiomas e radicais do mandarim.
-// Fontes acadêmicas: só gratuitas e não em inglês (decisão do estudante, 11/12/2026). "verificacao" é o nível
+// Fontes acadêmicas: só gratuitas e não em inglês (decisão do estudante, 11/12/2026; exceção aprovada: 3 interativos visuais). "verificacao" é o nível
 // conferido pelo Claude na auditoria (V1 = identidade bibliográfica verificada). Relatório: docs/auditoria-2026-12-11.md.
 // "etapas" aponta para blocos das unidades (Mxx.Uyy:bloco). Os ids dos materiais não mudam (o status salvo depende deles).
 window.UP_COMPLEMENTOS = {
@@ -697,6 +697,51 @@ window.UP_COMPLEMENTOS = {
       "natureza": "Artigo revisado por pares",
       "verificacao": "V1",
       "porque": "Opcional, avançado · 40 min. Ponte em português para a tríade abdução–dedução–indução de Peirce. DOI 10.1590/S0101-31731989000100006."
+    },
+    {
+      "id": "pc-muller-lyer",
+      "tipo": "Atividade",
+      "titulo": "Ilusão de Müller-Lyer (demonstração interativa)",
+      "autor": "Michael Bach (Univ. de Friburgo)",
+      "idioma": "EN (exceção: interativo visual)",
+      "gratis": true,
+      "etapas": [
+        "M01.U01:b1"
+      ],
+      "url": "https://michaelbach.de/ot/sze-muelue/",
+      "natureza": "Simulação interativa científica",
+      "verificacao": "V1",
+      "porque": "Essencial · 15 min. Arraste a seta até o meio da linha e clique em \"Show result\" para ver seu erro. Faça 5 tentativas, anote o erro médio e repita sabendo como a ilusão funciona: saber não apaga a ilusão. A página cita Amir e Firestone (2025), que contestam a explicação cultural."
+    },
+    {
+      "id": "pc-tabela-verdade",
+      "tipo": "Atividade",
+      "titulo": "Gerador de tabelas-verdade (Truth Table Tool, CS103)",
+      "autor": "Stanford University",
+      "idioma": "EN (exceção: interativo visual)",
+      "gratis": true,
+      "etapas": [
+        "M01.U03:b1"
+      ],
+      "url": "https://web.stanford.edu/class/cs103/tools/truth-table-tool/",
+      "natureza": "Ferramenta interativa de lógica",
+      "verificacao": "V1",
+      "porque": "Essencial · 20–30 min. Digite e veja a coluna final: ((p -> q) /\\ ~q) -> ~p (modus tollens, sempre T); ((p -> q) /\\ ~p) -> ~q (negação do antecedente, ache a linha F); ((p -> q) /\\ q) -> p (afirmação do consequente, ache a linha F); compare p -> q com ~q -> ~p."
+    },
+    {
+      "id": "pc-seeing-theory",
+      "tipo": "Atividade",
+      "titulo": "Seeing Theory: introdução visual à probabilidade",
+      "autor": "Daniel Kunin e equipe (Brown University)",
+      "idioma": "EN (exceção: interativo visual)",
+      "gratis": true,
+      "etapas": [
+        "M01.U03:b1"
+      ],
+      "url": "https://seeing-theory.brown.edu/",
+      "natureza": "Plataforma interativa de visualização",
+      "verificacao": "V1",
+      "porque": "Recomendada · 20–30 min. Só os capítulos 1 (Basic Probability) e 2 (Compound Probability): evidências mudam a probabilidade sem dar certeza. O site está arquivado, mas funciona."
     }
   ],
   "extensivo": {

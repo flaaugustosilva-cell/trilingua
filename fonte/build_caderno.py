@@ -44,7 +44,7 @@ def materiais():
     for m in dados['materiais']:
         grupos.setdefault(m['tipo'], []).append(m)
     ordem = ['Vídeo', 'Texto', 'Enciclopédia', 'Artigo', 'Livro', 'Filme', 'Atividade']
-    partes = ['<p>Vídeo-aulas, textos, artigos, filmes e atividades sobre o que você está estudando. Os mesmos do app: só fontes grátis e não em inglês. Ficção contextualiza, mas não é evidência.</p>']
+    partes = ['<p>Vídeo-aulas, textos, artigos, filmes e atividades sobre o que você está estudando. Os mesmos do app: só fontes grátis e não em inglês (exceção: 3 interativos visuais). Ficção contextualiza, mas não é evidência.</p>']
     for t in ordem:
         if t not in grupos: continue
         partes.append(f'<h3>{ {"Enciclopédia": "Enciclopédias", "Atividade": "Atividades"}.get(t, t + "s") }</h3><ul class="mats">')

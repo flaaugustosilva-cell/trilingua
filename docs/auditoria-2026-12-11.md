@@ -12,8 +12,8 @@
 |---|---|
 | Links no documento | 44 |
 | Referências conferidas | 47 obras (alguns itens juntam duas ou três) |
-| Adicionadas ao app | 37 |
-| Não adicionadas (inglês ou pagas) | 10 |
+| Adicionadas ao app | 40 (37 + 3 interativos em inglês, exceção aprovada) |
+| Não adicionadas (inglês ou pagas) | 7 |
 | Fontes retiradas do app | 9 da Biblioteca + 1 da leitura extensiva de mandarim |
 | Fontes do app mantidas | 8 (todas em português e grátis) |
 
@@ -60,14 +60,11 @@ Cada item no app tem: tipo, autor, ano, idioma, grátis, natureza (acadêmico, d
 | D.1 *12 Homens e uma Sentença* (1957) | Pago, original em inglês | Não conferi o catálogo |
 | D.3 *A Chegada* (2016) | Pago, original em inglês | Não conferi o catálogo |
 | D.4 *Dr. House* (2004–2012) | Pago, original em inglês | Não conferi o catálogo |
-| E.1 Müller-Lyer, Michael Bach | Em inglês (grátis) | Existe; interativo; cita Amir e Firestone (2025) |
-| E.2 Truth Table Tool, Stanford CS103 | Em inglês (grátis) | Existe; aceita `p /\ q -> ~r` |
-| E.3 Seeing Theory, Brown | Em inglês (grátis) | Existe; 6 capítulos; o site diz que está arquivado |
 | F.1 Gettier, original em *Analysis* | Inglês e acesso pago | Tradução grátis em português adicionada |
 | F.2 Hume, Project Gutenberg | Inglês (grátis) | Existe, domínio público |
 | F.2 Hume, edição UNESP (2004) | Paga (R$ 90) | Trad. José Oscar de Almeida Marques, ISBN 9788571395268 |
 
-Os três interativos em inglês (E.1–E.3) são quase só visuais. Se o estudante quiser abrir uma exceção para eles, basta pedir.
+**Exceção aprovada pelo estudante (11/12/2026):** os três interativos em inglês, quase só visuais, entraram como Atividade: E.1 Müller-Lyer de Michael Bach (existe, interativo, cita Amir e Firestone 2025; M01.U01), E.2 Truth Table Tool de Stanford CS103 (aceita `p /\ q -> ~r`; M01.U03) e E.3 Seeing Theory da Brown (6 capítulos, site arquivado; M01.U03).
 
 ## 5. Retiradas do app
 
