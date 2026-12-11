@@ -12,8 +12,8 @@
   const NOME_TIPO = { aula: 'Aula / curso', texto: 'Texto', livro: 'Livro', filme: 'Filme', serie: 'Série' };
   const ESTADOS = [['', 'Marcar'], ['quero', 'Quero ver'], ['vendo', 'Vendo'], ['feito', 'Concluído']];
   const R = { filtro: 'todos', marcas: {} };
-  try { Object.assign(R, JSON.parse(localStorage.getItem(KEY) || '{}')); R.marcas = R.marcas || {}; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch (e) {} };
+  { const lido = window.UPNucleo.ler(KEY); if (lido.estado === 'ok') Object.assign(R, lido.valor); R.marcas = R.marcas || {}; }
+  const save = () => window.UPNucleo.gravar(KEY, R);
   const lista = l => (window.UP_RECOMENDACOES || []).filter(x => x.lang === l);
   const nomeL = l => l === 'zh' ? 'mandarim' : l === 'libras' ? 'Libras' : 'inglês';
 

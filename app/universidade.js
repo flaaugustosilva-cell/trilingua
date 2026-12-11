@@ -101,15 +101,17 @@
   // ---------------------------------------------------------------- estado (com migração da versão de teste)
   const S = { mode: 'estudos', tab: 'caderno', exSub: 'praticar', filtro: 'all', srs: {}, newByDay: { date: '', n: 0 }, mat: {}, meusMateriais: [], matFiltro: 'all',
     pratica: {}, mapas: {}, vertentes: {}, vozVariada: false, un: {}, unAberta: '', modAberto: 'M01', contrib: {} };
-  try {
-    let raw = localStorage.getItem(KEY);
-    if (!raw) {
+  // Leitura protegida (app/nucleo.js): registro ilegível não é sobrescrito; vai para quarentena com aviso.
+  const N = window.UPNucleo;
+  {
+    const lido = N.ler(KEY);
+    if (lido.estado === 'ok') Object.assign(S, lido.valor);
+    else if (lido.estado === 'vazio') {
       // Copia (sem apagar) o progresso da área Estudos do TriLingua de teste.
-      const old = localStorage.getItem(KEY_ANTIGA);
-      if (old) { raw = old; const o = JSON.parse(old); o.migradoDe = KEY_ANTIGA; o.migradoEm = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(o)); }
+      const antigo = N.ler(KEY_ANTIGA);
+      if (antigo.estado === 'ok') { const o = antigo.valor; o.migradoDe = KEY_ANTIGA; o.migradoEm = new Date().toISOString(); N.gravar(KEY, o); Object.assign(S, o); }
     }
-    Object.assign(S, JSON.parse(raw || '{}'));
-  } catch (e) {}
+  }
   if (!S.un || typeof S.un !== 'object') S.un = {};
   if (!S.contrib || typeof S.contrib !== 'object') S.contrib = {};
   // 10/12/2026: a antiga Aula 001 virou M01.U01–U03 (Etapa n = M01.U0n). Renomeia os registros sem perder progresso.
@@ -130,7 +132,9 @@
   if (!['praticar', 'revisar', 'atividades'].includes(S.exSub)) S.exSub = 'praticar';
   if (!TABS.includes(S.tab)) S.tab = 'caderno';
   if (S.mode !== 'idiomas') S.mode = 'estudos';
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  // save() devolve true só quando gravou; mensagens de sucesso dependem disso (toastSalvo).
+  let ultimaGravacaoOk = true;
+  const save = () => (ultimaGravacaoOk = N.gravar(KEY, S));
   window.__esVozVariada = !!S.vozVariada;
 
   // ---------------------------------------------------------------- domínio e revisões
@@ -665,6 +669,7 @@
   function refazerIdiomas() { const el = document.getElementById('es-idiomas'); if (el) el.remove(); injetarIdiomas(); }
 
   // ---------------------------------------------------------------- moldura
+  function toastSalvo(msg) { toast(ultimaGravacaoOk ? msg : 'Não foi salvo neste aparelho. Veja o aviso no topo da tela.'); }
   function toast(msg) {
     const t = document.getElementById('toast'); if (!t) return;
     document.getElementById('toast-msg').textContent = msg;
@@ -726,13 +731,13 @@
       const data = g('d').value;
       if (!validIso(data) || data > today()) { toast('Informe a data real da avaliação (não futura).'); return; }
       const r = reg(cod); (r.aval[id] = r.aval[id] || []).push({ data, nivel: g('n').value, modalidade: g('m').value, evidencia: g('e').value.trim(), erroCritico: g('c').checked, registradoEm: new Date().toISOString() });
-      r.aval[id].sort((x, y) => x.data.localeCompare(y.data)); save(); render(); toast('Avaliação registrada.');
+      r.aval[id].sort((x, y) => x.data.localeCompare(y.data)); save(); render(); toastSalvo('Avaliação registrada.');
     }
     else if (a === 'concluir') {
       const data = document.getElementById('cc-d').value;
       if (!validIso(data) || data > today()) { toast('Informe a data real da conclusão (não futura).'); return; }
       if (situacao(cod)[0] !== 'Meta alcançada' && !confirm('Nem todos os objetivos essenciais estão registrados na meta, sem erro crítico. Registrar a conclusão mesmo assim?')) return;
-      const r = reg(cod); r.conclusao = { data }; r.passo = 0; r.proxima = addDias(data, INTERVALOS[0]); save(); render(); toast(`Conclusão registrada. Primeira revisão em ${fmtDate(r.proxima)}.`);
+      const r = reg(cod); r.conclusao = { data }; r.passo = 0; r.proxima = addDias(data, INTERVALOS[0]); save(); render(); toastSalvo(`Conclusão registrada. Primeira revisão em ${fmtDate(r.proxima)}.`);
     }
     else if (a === 'revisao') {
       const data = document.getElementById('rv-d').value, nota = document.getElementById('rv-n').value.trim();
@@ -741,13 +746,13 @@
       r.revisoes.push({ data, resultado: ok ? 'retida' : 'falha', nota, etapa: r.passo });
       if (ok) { r.passo++; r.proxima = r.passo < INTERVALOS.length ? addDias(data, INTERVALOS[r.passo]) : ''; }
       else r.proxima = addDias(data, 1); // feedback, nova prática e novo teste
-      save(); render(); toast(ok ? (r.proxima ? `Retida. Próxima revisão em ${fmtDate(r.proxima)}.` : 'Retida. Ciclo proposto de revisões cumprido.') : 'Registrado. Reveja o conteúdo, pratique e teste de novo amanhã.');
+      save(); render(); toastSalvo(ok ? (r.proxima ? `Retida. Próxima revisão em ${fmtDate(r.proxima)}.` : 'Retida. Ciclo proposto de revisões cumprido.') : 'Registrado. Reveja o conteúdo, pratique e teste de novo amanhã.');
     }
     else if (a === 'add-contrib') {
       const g = k => document.getElementById(`ct-${k}-${id}`);
       const txt = g('c').value.trim(); if (!txt) { toast('Descreva a contribuição.'); return; }
       (S.contrib[id] = S.contrib[id] || []).push({ data: today(), agente: g('a').value, contribuicao: txt, fonte: g('f').value.trim(), estado: 'Pendente', destino: g('d').value });
-      save(); render(); toast('Contribuição registrada.');
+      save(); render(); toastSalvo('Contribuição registrada.');
     }
     else if (a === 'revelar') { const ta = main.querySelector('[data-es="explic"]'); minhaExplicacao = ta ? ta.value : ''; revealed = true; render(); }
     else if (a === 'g') grade(el.dataset.v);
@@ -762,7 +767,7 @@
       const A = document.getElementById('ma-' + id).value, R = document.getElementById('mr-' + id).value.trim(), B = document.getElementById('mb-' + id).value;
       if (!R) { toast('Escreva a relação entre os conceitos.'); return; }
       if (A === B) { toast('Escolha dois conceitos diferentes.'); return; }
-      (S.mapas[id] = S.mapas[id] || []).push({ a: A, r: R, b: B }); save(); render(); toast('Ligação adicionada.');
+      (S.mapas[id] = S.mapas[id] || []).push({ a: A, r: R, b: B }); save(); render(); toastSalvo('Ligação adicionada.');
     }
     else if (a === 'del-lig') { S.mapas[id].splice(parseInt(el.dataset.v, 10), 1); save(); render(); }
     else if (a === 'matfiltro') { S.matFiltro = el.dataset.v; save(); render(); }
@@ -773,7 +778,7 @@
       const url = g('nm-url');
       if (url && !/^https?:\/\//i.test(url)) { toast('O link precisa começar com http:// ou https://'); return; }
       S.meusMateriais.push({ id: 'meu-' + Date.now(), titulo: g('nm-titulo'), autor: g('nm-autor'), url, tipo: g('nm-tipo'), idioma: '' });
-      save(); render(); toast('Material adicionado.');
+      save(); render(); toastSalvo('Material adicionado.');
     }
     else if (a === 'del-mat') { if (confirm('Excluir este material?')) { S.meusMateriais = S.meusMateriais.filter(m => m.id !== id); delete S.mat[id]; save(); render(); } }
     else if (a === 'backup') {
@@ -786,18 +791,18 @@
       inp.onchange = () => { const f = inp.files[0]; if (!f) return; f.text().then(txt => {
         try { const data = JSON.parse(txt); if (!data || typeof data !== 'object' || !('srs' in data)) throw 0;
           if (!confirm('Substituir os registros da Universidade neste aparelho pelo backup?')) return;
-          Object.assign(S, data, { mode: 'estudos' }); if (!S.un) S.un = {}; save(); window.__esVozVariada = !!S.vozVariada; buildQueue(); render(); toast('Backup restaurado.');
+          Object.assign(S, data, { mode: 'estudos' }); if (!S.un) S.un = {}; save(); window.__esVozVariada = !!S.vozVariada; buildQueue(); render(); toastSalvo('Backup restaurado.');
         } catch (err) { toast('Arquivo de backup inválido.'); } }); };
       inp.click();
     }
   });
   main.addEventListener('change', e => {
     const ei = e.target.closest('[data-esi="voz"]');
-    if (ei) { S.vozVariada = ei.checked; window.__esVozVariada = S.vozVariada; save(); toast(S.vozVariada ? 'Vozes variadas ligadas.' : 'Vozes variadas desligadas.'); return; }
+    if (ei) { S.vozVariada = ei.checked; window.__esVozVariada = S.vozVariada; save(); toastSalvo(S.vozVariada ? 'Vozes variadas ligadas.' : 'Vozes variadas desligadas.'); return; }
     if (S.mode !== 'estudos') return;
     const el = e.target.closest('[data-es]'); if (!el) return;
     if (el.dataset.es === 'filtro') { S.filtro = el.value; praticaLivre = false; save(); buildQueue(); render(); }
-    else if (el.dataset.es === 'contrib-estado') { const c = (S.contrib[el.dataset.id] || [])[+el.dataset.v]; if (c) { (c.historico = c.historico || []).push({ data: today(), de: c.estado }); c.estado = el.value; save(); toast('Estado atualizado.'); } }
+    else if (el.dataset.es === 'contrib-estado') { const c = (S.contrib[el.dataset.id] || [])[+el.dataset.v]; if (c) { (c.historico = c.historico || []).push({ data: today(), de: c.estado }); c.estado = el.value; save(); toastSalvo('Estado atualizado.'); } }
     else if (el.dataset.es === 'status') { const id = el.dataset.id; S.mat[id] = Object.assign({}, S.mat[id], { status: el.value }); save(); render(); }
   });
   main.addEventListener('input', e => {

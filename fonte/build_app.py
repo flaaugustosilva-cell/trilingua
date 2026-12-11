@@ -11,6 +11,7 @@ Entrada:
   dados/caderno.js          caderno virtual: resumos, mapas, autores e pontos de atenção por unidade
   dados/situacao.js         ponto de retomada
   dados/unidades/*.js       uma unidade por arquivo (ver dados/unidades/LEIA-ME.md)
+  app/nucleo.js             gravação protegida dos dados do estudante (carregado antes de tudo)
   app/universidade.js       lógica da área Universidade
 Saída:
   index.html
@@ -47,10 +48,33 @@ rep("a.download = 'trilingua-backup-' + today() + '.json';", "a.download = 'idio
 
 # ---------------------------------------------------------------- progresso de idiomas: nova chave, copiada da antiga sem apagá-la
 rep("const STORAGE_KEY = 'trilingua_state_v2';", "const STORAGE_KEY = 'up_idiomas_v2';\n    const TRILINGUA_KEY = 'trilingua_state_v2'; // chave do app TriLingua (mantida como cópia de segurança)")
-rep("        const raw = localStorage.getItem(STORAGE_KEY);\n        if (raw) applySaved(JSON.parse(raw));",
-    "        let raw = localStorage.getItem(STORAGE_KEY);\n"
-    "        if (!raw) { raw = localStorage.getItem(TRILINGUA_KEY); if (raw) localStorage.setItem(STORAGE_KEY, raw); }\n"
-    "        if (raw) applySaved(JSON.parse(raw));")
+# Leitura e gravação protegidas (app/nucleo.js, Fase 1): registro ilegível não é sobrescrito e falha de gravação gera aviso.
+# Cópias das chaves antigas (TriLingua) também passam pelo núcleo: leitura protegida e gravação verificada.
+rep("""        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) applySaved(JSON.parse(raw));
+        else {
+          const old = localStorage.getItem(OLD_KEY);
+          if (old) { migrateOld(JSON.parse(old)); saveState(); }
+        }""",
+    """        const N = window.UPNucleo;
+        const lido = N.ler(STORAGE_KEY);
+        if (lido.estado === 'ok') applySaved(lido.valor);
+        else if (lido.estado === 'vazio') {
+          const tl = N.ler(TRILINGUA_KEY);
+          if (tl.estado === 'ok') { applySaved(tl.valor); N.gravar(STORAGE_KEY, tl.valor); }
+          else if (tl.estado === 'vazio') {
+            const v1 = N.ler(OLD_KEY);
+            if (v1.estado === 'ok') { migrateOld(v1.valor); saveState(); }
+          }
+        }""")
+rep("    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot())); } catch (e) {} }",
+    "    function saveState() { return window.UPNucleo.gravar(STORAGE_KEY, snapshot()); }\n"
+    "    function toastSalvo(ok, msg) { showToast(ok ? msg : 'Não foi salvo neste aparelho. Veja o aviso no topo da tela.'); }")
+# Mensagem de sucesso só quando a gravação funcionou.
+rep("saveState(); renderMain(); showToast('Palavra removida.');", "const okS = saveState(); renderMain(); toastSalvo(okS, 'Palavra removida.');")
+rep("saveState(); buildVocabQueue(); closeModal(); showToast('Progresso zerado.');", "const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Progresso zerado.');")
+rep("saveState(); closeModal(); buildVocabQueue(); showToast('“' + w.pt + '” adicionada!');", "const okS = saveState(); closeModal(); buildVocabQueue(); toastSalvo(okS, '“' + w.pt + '” adicionada!');")
+rep("saveState(); buildVocabQueue(); closeModal(); showToast('Backup restaurado.');", "const okS = saveState(); buildVocabQueue(); closeModal(); toastSalvo(okS, 'Backup restaurado.');")
 
 # ---------------------------------------------------------------- unidades do currículo viram aulas na área Idiomas
 rep("    ];\n\n    // =========================================================================\n    // 2. ESTADO E SALVAMENTO",
@@ -164,7 +188,7 @@ css = (root / 'fonte' / 'estudos.css').read_text(encoding='utf-8') + (root / 'fo
 rep('  </style>\n</head>', css + '  </style>\n</head>')
 
 unidades = sorted(p for p in (root / 'dados' / 'unidades').glob('*.js') if re.fullmatch(r'M\d\d\.U\d\d\.js', p.name))
-antes = (script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/caderno.js') + script('dados/unidades/_registro.js')
+antes = (script('app/nucleo.js') + script('dados/curriculo.js') + script('dados/documentos.js') + script('dados/situacao.js') + script('dados/complementos.js') + script('dados/caderno.js') + script('dados/unidades/_registro.js')
          + ''.join(script(f'dados/unidades/{p.name}') for p in unidades))
 rep('  <script>\n', antes + '  <script>\n')
 rep('  </script>\n</body>',
@@ -174,7 +198,7 @@ rep('  </script>\n</body>',
 (root / 'index.html').write_text(s, encoding='utf-8')
 
 # Lista de arquivos para o service worker guardar (uso sem internet)
-assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+assets = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './app/nucleo.js',
           './dados/curriculo.js', './dados/documentos.js', './dados/situacao.js', './dados/complementos.js', './dados/caderno.js', './dados/unidades/_registro.js', './dados/pronuncia.js', './dados/recomendacoes.js', './app/pronuncia.js', './app/trilha.js', './app/escrita.js', './vendor/hanzi-writer.min.js', './vendor/tracos.json', './app/revisar.js', './app/recomendacoes.js', './app/libras.js', './app/universidade.js'] \
          + [f'./dados/unidades/{p.name}' for p in unidades]
 sw = (root / 'sw.js').read_text(encoding='utf-8')

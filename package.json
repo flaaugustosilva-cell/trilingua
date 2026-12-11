@@ -1,0 +1,11 @@
+{
+  "name": "universidade-pessoal-app",
+  "private": true,
+  "description": "Só para os testes automatizados. O app em si não usa dependências.",
+  "scripts": {
+    "test": "node --test \"testes/**/*.test.js\""
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

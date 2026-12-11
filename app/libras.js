@@ -15,8 +15,8 @@
   const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   const L = { ativo: false, sinais: {} };
-  try { Object.assign(L, JSON.parse(localStorage.getItem(KEY) || '{}')); L.sinais = L.sinais || {}; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} };
+  { const lido = window.UPNucleo.ler(KEY); if (lido.estado === 'ok') Object.assign(L, lido.valor); L.sinais = L.sinais || {}; }
+  const save = () => window.UPNucleo.gravar(KEY, L);
   const reg = id => (L.sinais[id] = L.sinais[id] || {});
 
   // Parâmetros da Libras (Quadros e Karnopp, 2004; Ferreira-Brito, 1995)
@@ -154,7 +154,7 @@
     else if (a === 'salvar') {
       const r = reg(id);
       el.closest('.lb-pal').querySelectorAll('[data-lb-campo]').forEach(t => { const v = t.value.trim(); if (v) r[t.dataset.lbCampo] = v; else delete r[t.dataset.lbCampo]; });
-      r.editado = hoje(); save(); T.showToast && T.showToast('Descrição salva.'); render();
+      r.editado = hoje(); const ok = save(); T.showToast && T.showToast(ok ? 'Descrição salva.' : 'Não foi salvo neste aparelho. Veja o aviso no topo da tela.'); render();
     }
     else if (a === 'praticar') iniciar(id);
     else if (a === 'sair') { S = null; render(); window.scrollTo(0, 0); }
