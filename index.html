@@ -416,6 +416,7 @@
 
   <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
 
+  <script src="app/nucleo.js?v=9916efbd91"></script>
   <script src="dados/curriculo.js?v=4668b46d3d"></script>
   <script src="dados/documentos.js?v=670a9ad025"></script>
   <script src="dados/situacao.js?v=15309ce5db"></script>
@@ -659,10 +660,10 @@
 
     function loadState() {
       try {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) { raw = localStorage.getItem(TRILINGUA_KEY); if (raw) localStorage.setItem(STORAGE_KEY, raw); }
-        if (raw) applySaved(JSON.parse(raw));
-        else {
+        let lido = window.UPNucleo.ler(STORAGE_KEY);
+        if (lido.estado === 'vazio') { const raw = localStorage.getItem(TRILINGUA_KEY); if (raw) { localStorage.setItem(STORAGE_KEY, raw); lido = window.UPNucleo.ler(STORAGE_KEY); } }
+        if (lido.estado === 'ok') applySaved(lido.valor);
+        else if (lido.estado === 'vazio') {
           const old = localStorage.getItem(OLD_KEY);
           if (old) { migrateOld(JSON.parse(old)); saveState(); }
         }
@@ -671,7 +672,7 @@
     }
 
     function snapshot() { const o = {}; PERSIST.forEach(k => { o[k] = state[k]; }); o.version = 2; o.savedAt = new Date().toISOString(); return o; }
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot())); } catch (e) {} }
+    function saveState() { window.UPNucleo.gravar(STORAGE_KEY, snapshot()); }
 
     function touchStreak() {
       const t = today();
@@ -1954,11 +1955,11 @@
   <script src="dados/recomendacoes.js?v=ee8f685d26"></script>
   <script src="app/pronuncia.js?v=219d71a5bc"></script>
   <script src="app/escrita.js?v=b1e3a3117b"></script>
-  <script src="app/trilha.js?v=467339c5e8"></script>
+  <script src="app/trilha.js?v=78a2accf43"></script>
   <script src="app/revisar.js?v=94306e0c58"></script>
-  <script src="app/recomendacoes.js?v=b9fc18f87e"></script>
-  <script src="app/libras.js?v=948860d5dc"></script>
-  <script src="app/universidade.js?v=3b39a4d561"></script>
+  <script src="app/recomendacoes.js?v=4d9a1f183a"></script>
+  <script src="app/libras.js?v=cdc116761e"></script>
+  <script src="app/universidade.js?v=accb81e175"></script>
   <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>
 </body>
 </html>

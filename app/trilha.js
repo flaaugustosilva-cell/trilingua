@@ -23,8 +23,8 @@
 
   // ---------------------------------------------------------------- estado
   const P = { meta: 20, dia: { data: '', xp: 0 }, en: { feitas: {}, erros: {} }, zh: { feitas: {}, erros: {} } };
-  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(P, o); ['en', 'zh'].forEach(l => { P[l] = Object.assign({ feitas: {}, erros: {} }, P[l]); }); } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
+  { const lido = window.UPNucleo.ler(KEY); if (lido.estado === 'ok') Object.assign(P, lido.valor); ['en', 'zh'].forEach(l => { P[l] = Object.assign({ feitas: {}, erros: {} }, P[l]); }); }
+  const save = () => window.UPNucleo.gravar(KEY, P);
   const xpHoje = () => P.dia.data === hoje() ? P.dia.xp : 0;
   function somarDia(xp) { if (P.dia.data !== hoje()) P.dia = { data: hoje(), xp: 0 }; P.dia.xp += xp; save(); }
 

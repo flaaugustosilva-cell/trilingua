@@ -1,0 +1,26 @@
+name: Testes
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar Playwright (só para os testes)
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Conferir que index.html e sw.js estão atualizados
+        run: |
+          python3 fonte/build_app.py
+          git diff --exit-code index.html sw.js
+      - name: Testes automatizados
+        run: npm test

@@ -1,0 +1,144 @@
+// Universidade Pessoal — núcleo de gravação dos dados do estudante (Fase 1, PR 1).
+// Usado por todas as áreas (Universidade, Idiomas, Trilha, Libras, Recomendações).
+//
+// Regras:
+// 1. Dado ilegível nunca é sobrescrito. A chave fica bloqueada para gravação e o app tenta guardar uma
+//    cópia exata em "up_quarentena:<chave>:<data>". Só depois de conferir que a cópia é idêntica a chave
+//    é liberada. Se a cópia falhar, a chave continua bloqueada e o original fica onde está.
+// 2. Falha de gravação não é mais silenciosa: aparece um aviso na tela, uma vez por chave e sessão.
+// 3. Nada aqui apaga dados. Quarentenas só saem do aparelho por decisão do estudante (ainda não há botão).
+// Funciona sem DOM (para os testes em Node): sem "document", só registra os problemas.
+(function (g) {
+  'use strict';
+  const PREFIXO_QUARENTENA = 'up_quarentena:';
+  const bloqueadas = new Set();
+  const problemas = [];
+  const avisadas = new Set();
+
+  const storagePadrao = () => { try { return g.localStorage; } catch (e) { return null; } };
+  const agora = () => new Date().toISOString();
+
+  function registrar(p) {
+    p.em = agora();
+    problemas.push(p);
+    avisar(p);
+  }
+
+  // Lê uma chave JSON. Retorna { estado, valor, bruto, quarentena, erro }.
+  // estado: 'vazio' | 'ok' | 'ilegivel' | 'indisponivel'
+  function ler(chave, storage) {
+    const st = storage || storagePadrao();
+    let bruto;
+    try { if (!st) throw new Error('armazenamento indisponível'); bruto = st.getItem(chave); }
+    catch (e) { registrar({ tipo: 'indisponivel', chave, erro: String(e && e.message || e) }); return { estado: 'indisponivel', erro: e }; }
+    if (bruto === null || bruto === undefined) return { estado: 'vazio' };
+    let valor, erro = null;
+    try {
+      valor = JSON.parse(bruto);
+      if (!valor || typeof valor !== 'object' || Array.isArray(valor)) erro = new Error('o registro não é um objeto JSON');
+    } catch (e) { erro = e; }
+    if (!erro) return { estado: 'ok', valor, bruto };
+    // Ilegível: bloquear antes de qualquer outra coisa, para nada gravar por cima.
+    bloqueadas.add(chave);
+    const quarentena = copiarParaQuarentena(chave, bruto, st);
+    if (quarentena) bloqueadas.delete(chave); // há cópia conferida: a chave pode voltar a ser usada
+    registrar({ tipo: 'ilegivel', chave, quarentena, bruto, erro: String(erro.message || erro) });
+    return { estado: 'ilegivel', bruto, quarentena, erro };
+  }
+
+  function copiarParaQuarentena(chave, bruto, st) {
+    // Se já existe uma cópia idêntica (o app foi reaberto antes de gravar algo novo), reaproveita.
+    try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith(PREFIXO_QUARENTENA + chave + ':') && st.getItem(k) === bruto) return k; } } catch (e) {}
+    const nome = PREFIXO_QUARENTENA + chave + ':' + agora();
+    try {
+      st.setItem(nome, bruto);
+      if (st.getItem(nome) === bruto) return nome;
+    } catch (e) { /* sem espaço ou bloqueado: a chave original continua bloqueada e intacta */ }
+    return null;
+  }
+
+  // Grava um objeto como JSON. Retorna true se gravou; false se a chave está bloqueada ou a gravação falhou.
+  function gravar(chave, valor, storage) {
+    if (bloqueadas.has(chave)) {
+      if (!avisadas.has('bloq:' + chave)) registrar({ tipo: 'bloqueada', chave });
+      return false;
+    }
+    const st = storage || storagePadrao();
+    try {
+      if (!st) throw new Error('armazenamento indisponível');
+      st.setItem(chave, JSON.stringify(valor));
+      return true;
+    } catch (e) {
+      registrar({ tipo: 'gravacao', chave, erro: String(e && (e.name || e.message) || e) });
+      return false;
+    }
+  }
+
+  // Lista as cópias em quarentena (nome e tamanho), sem lê-las por inteiro.
+  function quarentenas(storage) {
+    const st = storage || storagePadrao(), out = [];
+    try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith(PREFIXO_QUARENTENA)) out.push({ nome: k, tamanho: (st.getItem(k) || '').length }); } } catch (e) {}
+    return out.sort((a, b) => a.nome.localeCompare(b.nome));
+  }
+
+  // ---------------------------------------------------------------- aviso na tela
+  const MSG = {
+    ilegivel: p => p.quarentena
+      ? 'Um registro salvo neste aparelho estava ilegível. Ele foi guardado intacto numa cópia de segurança e o app continua com um registro novo. Baixe a cópia e guarde-a.'
+      : 'Um registro salvo neste aparelho está ilegível e não pôde ser copiado. Para não perdê-lo, o app não vai gravar nada por cima dele. Baixe a cópia agora.',
+    bloqueada: () => 'Alterações nesta área não estão sendo salvas, para proteger um registro ilegível. Baixe a cópia do registro.',
+    gravacao: () => 'Não consegui salvar no aparelho (armazenamento cheio ou bloqueado). As últimas alterações podem se perder. Faça um backup agora.',
+    indisponivel: () => 'O armazenamento do aparelho não está disponível neste navegador. Nada será salvo.'
+  };
+  const NOMES = { up_universidade_v1: 'Universidade', up_idiomas_v2: 'Idiomas', up_trilha_v1: 'Trilha', up_libras_v1: 'Libras', up_recomendacoes_v1: 'Recomendações' };
+
+  function avisar(p) {
+    const marca = (p.tipo === 'bloqueada' ? 'bloq:' : p.tipo + ':') + p.chave;
+    if (avisadas.has(marca)) return;
+    avisadas.add(marca);
+    if (!g.document || !g.document.body) { if (g.document) g.document.addEventListener('DOMContentLoaded', () => mostrar(p)); return; }
+    mostrar(p);
+  }
+
+  function mostrar(p) {
+    const d = g.document;
+    let box = d.getElementById('up-avisos');
+    if (!box) {
+      box = d.createElement('div'); box.id = 'up-avisos';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;width:min(94vw,440px);display:flex;flex-direction:column;gap:8px';
+      d.body.appendChild(box);
+    }
+    const card = d.createElement('div');
+    card.className = 'up-aviso';
+    card.dataset.tipo = p.tipo; card.dataset.chave = p.chave;
+    card.style.cssText = 'background:#7f1d1d;color:#fff;border-radius:14px;padding:12px 14px;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    const txt = d.createElement('p'); txt.style.margin = '0 0 8px';
+    txt.textContent = (NOMES[p.chave] ? NOMES[p.chave] + ': ' : '') + MSG[p.tipo](p);
+    card.appendChild(txt);
+    const linha = d.createElement('div'); linha.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+    const botao = (rotulo, fn) => { const b = d.createElement('button'); b.type = 'button'; b.textContent = rotulo; b.style.cssText = 'background:#fff;color:#7f1d1d;border:0;border-radius:10px;padding:6px 10px;font-weight:700;cursor:pointer'; b.addEventListener('click', fn); linha.appendChild(b); return b; };
+    const bruto = p.bruto !== undefined ? p.bruto : (() => { try { return g.localStorage.getItem(p.chave); } catch (e) { return null; } })();
+    if (bruto) botao('Baixar cópia', () => baixar(p.chave, bruto));
+    botao('Fechar', () => card.remove());
+    card.appendChild(linha);
+    box.appendChild(card);
+  }
+
+  function baixar(chave, texto) {
+    const d = g.document;
+    const blob = new Blob([texto], { type: 'application/octet-stream' });
+    const a = d.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'copia-' + chave + '-' + agora().slice(0, 19).replace(/[:T]/g, '-') + '.txt';
+    d.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  g.UPNucleo = {
+    ler, gravar, quarentenas,
+    bloqueada: chave => bloqueadas.has(chave),
+    problemas: () => problemas.map(p => Object.assign({}, p, { bruto: undefined })),
+    PREFIXO_QUARENTENA
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -101,15 +101,17 @@
   // ---------------------------------------------------------------- estado (com migração da versão de teste)
   const S = { mode: 'estudos', tab: 'caderno', exSub: 'praticar', filtro: 'all', srs: {}, newByDay: { date: '', n: 0 }, mat: {}, meusMateriais: [], matFiltro: 'all',
     pratica: {}, mapas: {}, vertentes: {}, vozVariada: false, un: {}, unAberta: '', modAberto: 'M01', contrib: {} };
-  try {
-    let raw = localStorage.getItem(KEY);
-    if (!raw) {
+  // Leitura protegida (app/nucleo.js): registro ilegível não é sobrescrito; vai para quarentena com aviso.
+  const N = window.UPNucleo;
+  {
+    const lido = N.ler(KEY);
+    if (lido.estado === 'ok') Object.assign(S, lido.valor);
+    else if (lido.estado === 'vazio') {
       // Copia (sem apagar) o progresso da área Estudos do TriLingua de teste.
-      const old = localStorage.getItem(KEY_ANTIGA);
-      if (old) { raw = old; const o = JSON.parse(old); o.migradoDe = KEY_ANTIGA; o.migradoEm = new Date().toISOString(); localStorage.setItem(KEY, JSON.stringify(o)); }
+      const antigo = N.ler(KEY_ANTIGA);
+      if (antigo.estado === 'ok') { const o = antigo.valor; o.migradoDe = KEY_ANTIGA; o.migradoEm = new Date().toISOString(); N.gravar(KEY, o); Object.assign(S, o); }
     }
-    Object.assign(S, JSON.parse(raw || '{}'));
-  } catch (e) {}
+  }
   if (!S.un || typeof S.un !== 'object') S.un = {};
   if (!S.contrib || typeof S.contrib !== 'object') S.contrib = {};
   // 10/12/2026: a antiga Aula 001 virou M01.U01–U03 (Etapa n = M01.U0n). Renomeia os registros sem perder progresso.
@@ -130,7 +132,7 @@
   if (!['praticar', 'revisar', 'atividades'].includes(S.exSub)) S.exSub = 'praticar';
   if (!TABS.includes(S.tab)) S.tab = 'caderno';
   if (S.mode !== 'idiomas') S.mode = 'estudos';
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const save = () => N.gravar(KEY, S);
   window.__esVozVariada = !!S.vozVariada;
 
   // ---------------------------------------------------------------- domínio e revisões

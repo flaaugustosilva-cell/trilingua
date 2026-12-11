@@ -15,8 +15,8 @@
   const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   const L = { ativo: false, sinais: {} };
-  try { Object.assign(L, JSON.parse(localStorage.getItem(KEY) || '{}')); L.sinais = L.sinais || {}; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} };
+  { const lido = window.UPNucleo.ler(KEY); if (lido.estado === 'ok') Object.assign(L, lido.valor); L.sinais = L.sinais || {}; }
+  const save = () => window.UPNucleo.gravar(KEY, L);
   const reg = id => (L.sinais[id] = L.sinais[id] || {});
 
   // Parâmetros da Libras (Quadros e Karnopp, 2004; Ferreira-Brito, 1995)

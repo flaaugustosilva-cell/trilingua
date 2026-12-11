@@ -31,6 +31,8 @@ O progresso fica salvo no aparelho de quem usa (localStorage); nada é enviado p
 Ao abrir esta versão pela primeira vez, o progresso do TriLingua (`trilingua_state_v2`) e da área Estudos
 de teste (`trilingua_teste_estudos_v2`) é copiado para as chaves novas (`up_idiomas_v2`, `up_universidade_v1`).
 As chaves antigas não são apagadas.
+Se um registro salvo estiver ilegível, o app não grava por cima: guarda uma cópia em `up_quarentena:...` e mostra um aviso
+(ver `app/nucleo.js`).
 
 ## Nomenclatura
 
@@ -50,6 +52,7 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `index.html` | App publicado (gerado; não editar à mão) |
 | `fonte/build_app.py` | Gera o app |
 | `fonte/idiomas-base.html` | Motor de idiomas do TriLingua, sem alterações |
+| `app/nucleo.js` | Gravação protegida dos dados do estudante (quarentena de registro ilegível, aviso de falha de gravação) |
 | `app/universidade.js` | Área Universidade |
 | `app/trilha.js`, `fonte/trilha.css` | Trilha de lições de idiomas |
 | `app/pronuncia.js`, `dados/pronuncia.js` | Guia de pronúncia |
@@ -63,3 +66,6 @@ Só códigos do currículo: `Mxx.Uyy` (ex.: M01.U03). O conteúdo antes chamado 
 | `dados/unidades/` | Uma unidade por arquivo (M01.U01–U03 já têm conteúdo) |
 | `caderno/` | Caderno virtual |
 | `teste/` | Versão de teste antiga (TriLingua + Estudos), mantida sem alterações |
+| `testes/` | Testes automatizados, só com dados fictícios (`npm test`; ver `testes/LEIA-ME.md`) |
+| `docs/linha-de-base-90aa013.md` | Linha de base da Fase 1 |
+| `CHANGELOG.md` | Histórico de mudanças |
