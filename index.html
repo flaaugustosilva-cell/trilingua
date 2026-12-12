@@ -416,9 +416,10 @@
 
   <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
 
-  <script src="app/nucleo.js?v=d5d947c1e1"></script>
-  <script src="app/migracoes.js?v=af5c2ca076"></script>
+  <script src="app/nucleo.js?v=3449f0b3db"></script>
+  <script src="app/migracoes.js?v=07a3bd7c68"></script>
   <script src="dados/ids-legado.js?v=afddb28fa6"></script>
+  <script src="app/backup.js?v=cbf157c997"></script>
   <script src="dados/curriculo.js?v=4668b46d3d"></script>
   <script src="dados/documentos.js?v=670a9ad025"></script>
   <script src="dados/situacao.js?v=15309ce5db"></script>
@@ -1772,7 +1773,7 @@
           <button id="import-btn" type="button" class="py-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="upload" class="w-4 h-4"></i>Restaurar backup</button>
           <button id="open-reset-btn" type="button" class="py-3.5 rounded-2xl bg-white border border-slate-200 text-rose-600 font-bold text-sm">Zerar progresso</button>
         </div>
-        <p class="text-xs text-slate-500 text-center">O progresso fica salvo só neste aparelho. Faça backup de vez em quando.<br>Versão: ${esc(APP_VERSION)}</p>
+        <p class="text-xs text-slate-500 text-center">O progresso fica salvo só neste aparelho. Salve uma cópia de vez em quando e guarde em lugar seguro.<br>Versão: ${esc(APP_VERSION)}</p>
         ${state.customWords.length ? `
         <div class="bg-white rounded-3xl border border-slate-200 p-5 space-y-2">
           <h3 class="text-sm font-bold text-slate-900">Suas palavras adicionadas</h3>
@@ -1786,8 +1787,8 @@
       container.querySelectorAll('.vrate-btn').forEach(b => b.addEventListener('click', () => { state.voiceRate = parseFloat(b.dataset.vrate); saveState(); renderMain(); speakText(state.targetLang === 'zh' ? '我想学习。' : 'How do we know?', state.targetLang, 1); }));
       document.getElementById('play-lesson-btn').addEventListener('click', playWholeLesson);
       document.getElementById('open-add-word-btn').addEventListener('click', openAddWord);
-      document.getElementById('export-btn').addEventListener('click', exportBackup);
-      document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());
+      document.getElementById('export-btn').addEventListener('click', () => window.UPBackup.exportar().then(() => showToast('Arquivo da cópia gerado. Confira se ele está nos seus downloads.'), () => showToast('Não deu para gerar a cópia neste aparelho.')));
+      document.getElementById('import-btn').addEventListener('click', () => window.UPBackup.escolherArquivo());
       container.querySelectorAll('[data-del-word]').forEach(b => b.addEventListener('click', () => {
         const id = b.dataset.delWord;
         state.customWords = state.customWords.filter(w => w.id !== id);
@@ -1964,9 +1965,9 @@
   <script src="app/escrita.js?v=b1e3a3117b"></script>
   <script src="app/trilha.js?v=78a2accf43"></script>
   <script src="app/revisar.js?v=94306e0c58"></script>
-  <script src="app/recomendacoes.js?v=4d9a1f183a"></script>
+  <script src="app/recomendacoes.js?v=d87d9a3764"></script>
   <script src="app/libras.js?v=2c7d33d1e1"></script>
-  <script src="app/universidade.js?v=d8f5ebb0ca"></script>
+  <script src="app/universidade.js?v=abec27c6cd"></script>
   <script>window.__trilingua && window.__trilingua.hydrateIcons(document.getElementById('es-nav'));</script>
   <script src="app/consulta.js?v=2911f25db4"></script>
 </body>

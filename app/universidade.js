@@ -122,17 +122,7 @@
   if (!S.un || typeof S.un !== 'object') S.un = {};
   if (!S.contrib || typeof S.contrib !== 'object') S.contrib = {};
   // 10/12/2026: a antiga Aula 001 virou M01.U01–U03 (Etapa n = M01.U0n). Renomeia os registros sem perder progresso.
-  (function migrarAula001() {
-    const M = { 'u001-e1': 'M01.U01:b1', 'u001-e2': 'M01.U02:b1', 'u001-e3': 'M01.U03:b1' };
-    let mudou = false;
-    const ren = (obj, f) => Object.keys(obj).forEach(k => { const n = f(k); if (n !== k) { if (!(n in obj)) obj[n] = obj[k]; delete obj[k]; mudou = true; } });
-    ren(S.srs, k => { const m = /^q:(u001-e\d):(\d+)$/.exec(k); return m && M[m[1]] ? `q:${M[m[1]]}:${m[2]}` : k; });
-    ren(S.pratica, k => M[k] || k);
-    ren(S.mapas, k => M[k] || k);
-    if (M[S.filtro]) { S.filtro = M[S.filtro]; mudou = true; }
-    if (S.contrib['AULA-001']) { (S.contrib['M01.U01'] = S.contrib['M01.U01'] || []).push(...S.contrib['AULA-001']); delete S.contrib['AULA-001']; mudou = true; }
-    if (mudou) S.migracoes = (S.migracoes || []).concat([{ em: new Date().toISOString(), de: 'Aula 001', para: 'M01.U01–U03' }]);
-  })();
+  window.UPMigracoes.aula001(S);
   // 11/12/2026 (Fase 1): cartões passam a usar IDs permanentes (dados/ids-legado.js + app/migracoes.js).
   // Cópia prévia conferida em up_pre_migracao:..., validação antes de substituir e conflitos guardados à parte.
   // Roda sempre que houver IDs antigos no registro (inclusive progresso feito numa versão anterior após reversão).
@@ -659,8 +649,10 @@
         <button class="es-btn es-primary es-full" data-es="add-mat">Adicionar</button></div>
       ${viewBackup()}`;
   }
-  const viewBackup = () => `<div class="es-card"><h2 class="es-h2">Backup da Universidade</h2><p class="es-muted">Guarda registros de domínio, revisões, cartões, resultados, mapas, status e anotações num arquivo. O progresso de Idiomas tem backup próprio na área Idiomas.</p>
-    <div class="es-row"><button class="es-btn es-ghost" data-es="backup">Salvar backup</button><button class="es-btn es-ghost" data-es="restaurar">Restaurar backup</button></div></div>`;
+  // Diretriz de simplicidade (docs/diretrizes.md): texto curto; detalhes técnicos ficam na janela de recuperação.
+  const viewBackup = () => `<div class="es-card"><h2 class="es-h2">Cópia dos seus estudos</h2><p class="es-muted">Tudo o que você fez no app fica só neste aparelho. Salve uma cópia de vez em quando: se trocar de aparelho ou algo der errado, é só recuperar.</p>
+    <div class="es-row"><button class="es-btn es-primary" data-es="backup">Salvar cópia</button><button class="es-btn es-ghost" data-es="restaurar">Recuperar de uma cópia</button></div>
+    <p class="es-muted" style="font-size:.8rem;margin-top:.5rem">A cópia tem suas anotações pessoais. Guarde em lugar seguro.</p></div>`;
 
   // ---------------------------------------------------------------- IDIOMAS: cartões extras na aba Aulas de Idiomas
   function minutosSemana(lang) {
@@ -810,20 +802,9 @@
       save(); render(); toastSalvo('Material adicionado.');
     }
     else if (a === 'del-mat') { if (confirm('Excluir este material?')) { S.meusMateriais = S.meusMateriais.filter(m => m.id !== id); delete S.mat[id]; save(); render(); } }
-    else if (a === 'backup') {
-      const blob = new Blob([JSON.stringify(Object.assign({ app: 'universidade-pessoal', exportadoEm: new Date().toISOString() }, S), null, 2)], { type: 'application/json' });
-      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `universidade-backup-${today()}.json`; link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    }
-    else if (a === 'restaurar') {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
-      inp.onchange = () => { const f = inp.files[0]; if (!f) return; f.text().then(txt => {
-        try { const data = JSON.parse(txt); if (!data || typeof data !== 'object' || !('srs' in data)) throw 0;
-          if (!confirm('Substituir os registros da Universidade neste aparelho pelo backup?')) return;
-          Object.assign(S, data, { mode: 'estudos' }); if (!S.un) S.un = {}; save(); window.__esVozVariada = !!S.vozVariada; buildQueue(); render(); toastSalvo('Backup restaurado.');
-        } catch (err) { toast('Arquivo de backup inválido.'); } }); };
-      inp.click();
-    }
+    // Backup integral e restauração segura: app/backup.js (validação, prévia, substituir × mesclar, cópia prévia e reversão).
+    else if (a === 'backup') window.UPBackup.exportar().then(() => toast('Arquivo da cópia gerado. Confira se ele está nos seus downloads.'), () => toast('Não deu para salvar a cópia neste aparelho.'));
+    else if (a === 'restaurar') window.UPBackup.escolherArquivo();
   });
   main.addEventListener('change', e => {
     const ei = e.target.closest('[data-esi="voz"]');
